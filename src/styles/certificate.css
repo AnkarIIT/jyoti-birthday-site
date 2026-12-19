@@ -110,3 +110,104 @@
 .share-btn:active {
   transform: scale(0.97);
 }
+
+/* Confetti pop button and rising poppers. */
+.pop-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  margin-top: 24px;
+  position: relative;
+  padding-bottom: 40px;
+}
+
+.pop-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 24px;
+  border: 2px solid var(--pink);
+  border-radius: 30px;
+  background: white;
+  color: var(--ink);
+  font: 600 11px var(--mono);
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    transform 0.1s;
+}
+
+.pop-btn:hover {
+  background: var(--pink);
+  color: white;
+}
+
+.pop-btn:focus-visible {
+  outline: 3px solid var(--pink);
+  outline-offset: 2px;
+}
+
+.popper {
+  position: absolute;
+  bottom: 0;
+  width: 120px;
+  height: 160px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: popperRise 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.popper-left {
+  left: 25%;
+}
+
+.popper-right {
+  right: 25%;
+}
+
+.popper-cone {
+  width: 0;
+  height: 0;
+  border-left: 24px solid transparent;
+  border-right: 24px solid transparent;
+  border-bottom: 40px solid currentColor;
+  border-radius: 24px 24px 0 0;
+  margin-bottom: 8px;
+}
+
+.popper-cone-pink {
+  color: var(--pink);
+}
+
+.popper-cone-purple {
+  color: #a04b6a;
+}
+
+.popper-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+@keyframes popperRise {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(-140px);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .popper {
+    animation: none;
+    transform: translateY(-140px);
+    opacity: 1;
+  }
+}

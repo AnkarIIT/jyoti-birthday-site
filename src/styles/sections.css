@@ -207,17 +207,64 @@
   color: #2b2027;
 }
 
-.cake-visual {
-  height: 300px;
-  width: 100%;
-  position: relative;
-  display: flex;
+/* ── Cake Ceremony (realistic two-tier cake) ─────────────────────────────── */
+.cake-card {
+  background: #29222c;
+  color: white;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 460px;
+  padding: 60px 7vw;
   align-items: center;
-  justify-content: center;
-  flex-direction: column;
+  gap: 40px;
+}
+
+.cake-copy {
+  max-width: 320px;
+}
+
+.cake-copy h2 {
+  font: italic 700 clamp(30px, 5vw, 44px) var(--serif);
+  color: #fff;
+  line-height: 1.1;
+  margin: 14px 0 10px;
+}
+
+.cake-copy h2 em {
+  color: var(--pink-light);
+}
+
+.cake-copy p {
+  color: #c9b7c0;
+  font-size: 14px;
+  line-height: 1.7;
+  margin: 0 0 18px;
+}
+
+.mic-btn {
+  margin-top: 12px;
+  padding: 10px 16px;
+  border: 2px solid var(--pink);
+  border-radius: 30px;
+  background: transparent;
+  color: var(--pink);
+  font: 500 11px var(--mono);
+  letter-spacing: 1px;
   cursor: pointer;
-  /* It is a real <button> now — strip the UA chrome so it looks like the div
-     it replaced. */
+  transition: var(--transition);
+}
+
+.mic-btn:hover {
+  background: var(--pink);
+  color: white;
+}
+
+.mic-btn:focus-visible {
+  outline: 3px solid var(--pink);
+  outline-offset: 2px;
+}
+
+.cake-visual {
   appearance: none;
   background: none;
   border: 0;
@@ -226,66 +273,154 @@
   color: inherit;
   font: inherit;
   -webkit-appearance: none;
-}
-
-.cake-visual:focus-visible {
-  outline: 2px dashed #ff8eae;
-  outline-offset: 8px;
-  border-radius: 12px;
-}
-
-
-.cake {
-  position: relative;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+  position: relative;
 }
 
-.cake-glow {
+.cake-visual:focus-visible {
+  outline: 3px solid var(--pink);
+  outline-offset: 8px;
+  border-radius: 16px;
+}
+
+.cake {
+  position: relative;
+  width: 100%;
+  max-width: 320px;
+  margin: 0 auto;
+}
+
+.cake-plate {
+  position: relative;
+  z-index: 0;
+  width: 100%;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 40%, #ffffff, #f1d3df 70%, #d6b0c1 100%);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.4);
+  transition: opacity var(--transition);
+}
+
+.cake-blown .cake-plate {
+  opacity: 0.85;
+}
+
+.cake-tier-bottom {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 112px;
+  border-radius: 20px 20px 14px 14px;
+  background: linear-gradient(180deg, #ffc7d9 0%, #ff9fbd 100%);
+  box-shadow:
+    inset 0 -10px 0 rgba(224, 110, 150, 0.32),
+    0 12px 24px rgba(0, 0, 0, 0.35);
+  transition: transform var(--transition), opacity var(--transition);
+}
+
+.cake-blown .cake-tier-bottom {
+  transform: scale(0.96);
+}
+
+.cake-tier-top {
+  position: relative;
+  z-index: 2;
+  width: 72%;
+  height: 72px;
+  left: 14%;
+  border-radius: 18px 18px 12px 12px;
+  background: linear-gradient(180deg, #ffd4e1 0%, #ffb9ce 100%);
+  box-shadow:
+    inset 0 -8px 0 rgba(232, 122, 159, 0.3),
+    0 8px 16px rgba(0, 0, 0, 0.3);
+  transition: transform var(--transition), opacity var(--transition);
+}
+
+.cake-blown .cake-tier-top {
+  transform: scale(0.96);
+}
+
+.frosting-bottom,
+.frosting-top {
   position: absolute;
-  top: -26px;
-  left: 50%;
-  width: 280px;
-  height: 190px;
-  transform: translateX(-50%);
-  background: radial-gradient(
-    ellipse at 50% 38%,
-    rgba(255, 198, 104, 0.34),
-    rgba(255, 198, 104, 0) 70%
-  );
-  filter: blur(6px);
-  pointer-events: none;
-  transition: opacity 0.5s;
+  top: -10px;
+  left: -6px;
+  right: -6px;
+  height: 30px;
+  border-radius: 50%;
+  background: #fff2f7;
 }
 
-.cake.blown .cake-glow {
-  opacity: 0;
+.frosting-top {
+  top: -8px;
+  left: -4px;
+  right: -4px;
+  height: 26px;
+}
+
+.drip {
+  position: absolute;
+  top: 100%;
+  width: 14px;
+  height: 16px;
+  background: var(--pink-light);
+  border-radius: 50% 50% 6px 6px / 100% 100% 6px 6px;
+  box-shadow: inset -1px -1px 0 rgba(224, 110, 150, 0.2);
+}
+
+.cake-name {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  font: italic 700 28px var(--serif);
+  color: #8c3653;
+  letter-spacing: 0.5px;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.cake-top {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: 46px;
+  transform: translateX(-50%);
+  font: italic 16px var(--serif);
+  color: #a04b6a;
+  letter-spacing: 1px;
 }
 
 .cake-candles {
+  position: absolute;
+  top: -44px;
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
-  align-items: flex-end;
-  gap: 30px;
-  height: 64px;
-  margin-bottom: -4px;
-  position: relative;
+  gap: 22px;
   z-index: 5;
 }
 
 .candle {
   position: relative;
-  width: 10px;
-  height: 42px;
+  width: 12px;
+  height: 40px;
 }
 
 .candle-body {
   position: absolute;
   bottom: 0;
-  left: 0;
+  left: 50%;
+  transform: translateX(-50%);
   width: 10px;
-  height: 40px;
-  border-radius: 4px 4px 2px 2px;
+  height: 38px;
+  border-radius: 3px 3px 2px 2px;
   background: repeating-linear-gradient(135deg, #fff 0 5px, #ff7fa6 5px 10px);
   box-shadow: inset -2px 0 0 rgba(120, 30, 60, 0.16);
 }
@@ -304,10 +439,10 @@
 
 .flame {
   position: absolute;
-  bottom: 42px;
+  bottom: 38px;
   left: 50%;
   width: 14px;
-  height: 21px;
+  height: 20px;
   margin-left: -7px;
   border-radius: 50% 50% 45% 45% / 64% 64% 36% 36%;
   background: radial-gradient(circle at 50% 68%, #fffbe0 0 20%, #ffd35c 46%, #ff9a3d 100%);
@@ -329,11 +464,11 @@
 
 .smoke {
   position: absolute;
-  bottom: 44px;
+  bottom: 42px;
   left: 50%;
-  width: 9px;
-  height: 9px;
-  margin-left: -4.5px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.55);
   filter: blur(2px);
@@ -347,94 +482,42 @@
   }
   100% {
     opacity: 0;
-    transform: translate(7px, -48px) scale(2);
+    transform: translate(6px, -44px) scale(2);
   }
 }
 
-.cake-tier {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  font-family: var(--serif);
-  font-style: italic;
+.cake-blown .flame {
+  display: none;
 }
 
-.cake-tier-top {
-  width: 158px;
-  height: 66px;
-  padding-bottom: 10px;
-  z-index: 2;
-  border-radius: 16px 16px 10px 10px;
-  background: linear-gradient(180deg, #ffd4e1 0%, #ffb9ce 100%);
-  box-shadow: inset 0 -8px 0 rgba(232, 122, 159, 0.3);
-}
-
-.cake-tier-bottom {
-  width: 228px;
-  height: 96px;
-  padding-bottom: 14px;
-  margin-top: -4px;
-  z-index: 1;
-  border-radius: 18px 18px 12px 12px;
-  background: linear-gradient(180deg, #ffc7d9 0%, #ff9fbd 100%);
-  box-shadow:
-    inset 0 -10px 0 rgba(224, 110, 150, 0.32),
-    0 10px 18px rgba(0, 0, 0, 0.3);
-}
-
-.frosting {
+.cake-glow {
   position: absolute;
-  top: -9px;
-  left: -5px;
-  right: -5px;
-  height: 26px;
-  border-radius: 50%;
-  background: #fff2f7;
-}
-
-.frosting b {
-  position: absolute;
-  top: 13px;
-  width: 16px;
-  height: 16px;
-  margin-left: -8px;
-  background: #fff2f7;
-  border-radius: 0 0 50% 50% / 0 0 100% 100%;
-}
-
-.cake-top {
-  position: relative;
-  z-index: 3;
-  font: italic 17px var(--serif);
-  color: #a04b6a;
-  letter-spacing: 0.5px;
-}
-
-.cake-name {
-  position: relative;
-  z-index: 3;
-  font: italic 700 30px var(--serif);
-  color: #8c3653;
-  letter-spacing: 0.5px;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
-}
-
-.cake-plate {
-  position: relative;
+  top: -30px;
+  left: 50%;
+  width: 300px;
+  height: 200px;
+  transform: translateX(-50%);
+  background: radial-gradient(
+    ellipse at 50% 38%,
+    rgba(255, 198, 104, 0.34),
+    rgba(255, 198, 104, 0) 70%
+  );
+  filter: blur(8px);
+  pointer-events: none;
   z-index: 0;
-  width: 286px;
-  height: 22px;
-  margin-top: -6px;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at 50% 30%, #ffffff, #f1d3df 68%, #d6b0c1 100%);
-  box-shadow: 0 14px 26px rgba(0, 0, 0, 0.35);
+  transition: opacity var(--transition);
+}
+
+.cake-blown .cake-glow {
+  opacity: 0;
 }
 
 .cake-hint {
   position: absolute;
-  bottom: 0;
-  color: #d5c5cd;
+  bottom: -26px;
+  left: 0;
+  right: 0;
+  color: #c9b7c0;
   font: 500 10px var(--mono);
   letter-spacing: 1.5px;
   text-align: center;
