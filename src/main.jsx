@@ -18,7 +18,8 @@ import HeightComparison from "./components/HeightComparison";
 import CertificateGenerator from "./components/CertificateGenerator";
 import SkyRise from "./components/SkyRise";
 import { isSoundMuted, playChime, playClick, playPop, toggleSoundMuted } from "./utils/sound";
-import { SCORE_KEYS, loadNumber } from "./utils/storage";
+import { SCORE_KEYS, loadNumber, migrateStorage } from "./utils/storage";
+import { usePersistentState } from "./hooks/usePersistentState";
 
 const ROASTS = [
   "Height: pocket edition. Attitude: IMAX experience.",
@@ -73,22 +74,24 @@ function Confetti({ active }) {
 }
 
 function App() {
-  const [opened, setOpened] = useState(false);
   const [toastVisible, setToastVisible] = useState(false);
-  const [roastCount, setRoastCount] = useState(0);
   const [cakeLit, setCakeLit] = useState(true);
   const [letterOpen, setLetterOpen] = useState(false);
   const [confetti, setConfetti] = useState(false);
+  // Roast counter survives a reload so the case file resumes where it left off.
+  const [roastCount, setRoastCount] = usePersistentState(SCORE_KEYS.roastCount, 0);
   // Start from the saved bests so the certificate is not blank after a reload.
   const [skyRiseResult, setSkyRiseResult] = useState(() => ({
     score: loadNumber(SCORE_KEYS.skyRiseScore),
-    popped: 0,
+    popped: loadNumber(SCORE_KEYS.skyRisePopped),
   }));
   const [jumpResult, setJumpResult] = useState(() => ({
     score: loadNumber(SCORE_KEYS.jumpScore),
     stars: loadNumber(SCORE_KEYS.jumpStars),
   }));
-  const [jyotiHeightCm, setJyotiHeightCm] = useState(150);
+  // The certificate prints this as "Verified Height", so it must survive a
+  // reload like every other stat.
+  const [jyotiHeightCm, setJyotiHeightCm] = usePersistentState(SCORE_KEYS.heightCm, 150);
   const [muted, setMuted] = useState(() => isSoundMuted());
 
   const confettiTimerRef = useRef(null);
@@ -117,10 +120,16 @@ function App() {
   };
 
   const handleUnlock = () => {
-    setOpened(true);
+    // The sections below were never actually locked, so instead of pretending
+    // to "unlock" them this button does something real: it fires the
+    // celebration and carries you down to the case file. The toast and
+    // confetti are position:fixed, so they stay visible during the scroll.
     setToastVisible(true);
     playChime();
     celebrate();
+    // Omitting `behavior` lets CSS decide, so prefers-reduced-motion can
+    // still force an instant jump via its `scroll-behavior: auto` override.
+    document.getElementById("case-file")?.scrollIntoView();
     if (toastTimerRef.current) {
       clearTimeout(toastTimerRef.current);
     }
@@ -203,7 +212,7 @@ function App() {
               </motion.p>
               <div className="hero-actions">
                 <button type="button" className="primary-btn" onClick={handleUnlock}>
-                  {opened ? "THE CHAOS IS UNLOCKED" : "UNLOCK THE CHAOS"} <ArrowUpRight size={17} />
+                  UNLOCK THE CHAOS <ArrowUpRight size={17} />
                 </button>
                 <a href="#case-file" className="text-link">
                   VIEW HER CASE FILE <ArrowDown size={14} />
@@ -607,6 +616,9 @@ class ErrorBoundary extends React.Component {
     );
   }
 }
+
+// Upgrade older stored data before anything reads it.
+migrateStorage();
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>

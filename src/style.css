@@ -1895,6 +1895,7 @@ h2 em {
 }
 
 .comparison-fill {
+  display: block;
   height: 100%;
   border-radius: 999px;
   transition: width 0.3s ease;
@@ -2291,6 +2292,14 @@ h2 em {
   justify-content: center;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+/* Shown next to the generate button when canvas rendering fails. */
+.certificate-error {
+  margin: 10px 0 0;
+  font: 500 11px var(--mono);
+  color: #b3385c;
+  max-width: 34ch;
 }
 
 footer {

@@ -56,6 +56,10 @@ function HeightGame({ onComplete }) {
   const lastDragYRef = useRef(0);
   const chargingRef = useRef(false);
   const jumpingRef = useRef(false);
+  // Latest copies of the interaction handlers, so the long-lived window/arena
+  // listeners below never bind a stale closure.
+  const beginChargeRef = useRef(null);
+  const releaseJumpRef = useRef(null);
 
   useEffect(() => {
     onCompleteRef.current = onComplete;
@@ -256,12 +260,20 @@ function HeightGame({ onComplete }) {
     }
   };
 
+  // Keep the handler refs current so the listeners registered below always
+  // call the latest closure without needing to re-bind on every render.
+  useEffect(() => {
+    beginChargeRef.current = beginCharge;
+    releaseJumpRef.current = releaseJump;
+  });
+
   // Aim + release on window: the charge button captures the pointer on touch,
-  // so listens here rather than on the arena.
+  // so listens here rather than on the arena. Pointer events never interfere
+  // with page scrolling, so window scope is safe for them.
   useEffect(() => {
     if (!isPlaying || gameOver) return;
     const onPointerUp = () => {
-      if (chargingRef.current) releaseJump();
+      if (chargingRef.current) releaseJumpRef.current?.();
     };
     window.addEventListener("pointermove", handlePointerMove);
     window.addEventListener("pointerup", onPointerUp);
@@ -271,12 +283,17 @@ function HeightGame({ onComplete }) {
       window.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("pointercancel", onPointerUp);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isPlaying, gameOver, reducedMotion]);
+    // handlePointerMove only touches refs and setState, so re-binding on
+    // [isPlaying, gameOver] is enough to stay correct.
+  }, [isPlaying, gameOver]);
 
-  // Keyboard controls while actively playing
+  // Keyboard controls are scoped to the arena element, NOT the window: a round
+  // in progress must not hijack Arrow/Space scrolling for the whole page.
+  // The arena takes focus when the round starts, so keys only reach it there.
   useEffect(() => {
     if (!isPlaying || gameOver) return;
+    const arena = arenaRef.current;
+    if (!arena) return;
 
     const handleKeyDown = (e) => {
       if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
@@ -292,25 +309,34 @@ function HeightGame({ onComplete }) {
         setPosX(next);
       } else if (e.code === "Space" && !e.repeat) {
         e.preventDefault();
-        beginCharge(0);
+        beginChargeRef.current?.(0);
       }
     };
 
     const handleKeyUp = (e) => {
       if (e.code === "Space" && chargingRef.current) {
         e.preventDefault();
-        releaseJump();
+        releaseJumpRef.current?.();
       }
     };
 
-    window.addEventListener("keydown", handleKeyDown);
-    window.addEventListener("keyup", handleKeyUp);
+    arena.addEventListener("keydown", handleKeyDown);
+    arena.addEventListener("keyup", handleKeyUp);
     return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("keyup", handleKeyUp);
+      arena.removeEventListener("keydown", handleKeyDown);
+      arena.removeEventListener("keyup", handleKeyUp);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isPlaying, gameOver, reducedMotion]);
+  }, [isPlaying, gameOver]);
+
+  // Move focus into the arena when a round begins so the scoped key handlers
+  // above actually receive input (the start button unmounts and drops focus).
+  useEffect(() => {
+    if (!isPlaying || gameOver) return;
+    const arena = arenaRef.current;
+    if (!arena) return;
+    const id = requestAnimationFrame(() => arena.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(id);
+  }, [isPlaying, gameOver]);
 
   if (gameOver) {
     return (
@@ -362,7 +388,13 @@ function HeightGame({ onComplete }) {
 
   return (
     <div className="height-game-container">
-      <div ref={arenaRef} className="height-game-bg">
+      <div
+        ref={arenaRef}
+        className="height-game-bg"
+        tabIndex={0}
+        role="application"
+        aria-label="Reach the Top Shelf jump game. Use left and right arrows to aim, hold Space to charge, release to jump."
+      >
         {/* Top shelf goal */}
         <div className="height-top-shelf">
           <span>TOP SHELF (+150 BONUS) 🏆</span>

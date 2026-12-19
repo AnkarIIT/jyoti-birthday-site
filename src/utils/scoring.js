@@ -1,10 +1,33 @@
 /** Pure scoring rules, kept out of the components so they can be tested. */
 
+/**
+ * Single source of truth for the height classification.
+ *
+ * Both the certificate canvas and the on-page verdict derive from this table,
+ * so they can never disagree (previously HeightComparison re-implemented the
+ * thresholds inline with a different cut-off for "giant").
+ */
+const CLASSIFICATION_TIERS = [
+  { min: 200, certificate: "CERTIFIED SKY GIANT", label: "giant mode activated!" },
+  { min: 165, certificate: "TOP-SHELF CHALLENGER", label: "top-shelf ready!" },
+  { min: 145, certificate: "POCKET-SIZED ICON", label: "pocket-sized perfection!" },
+  { min: -Infinity, certificate: "FUN-SIZED LEGEND", label: "travel-size legend!" },
+];
+
+function tierFor(heightCm) {
+  const height = Number(heightCm);
+  const safeHeight = Number.isFinite(height) ? height : 0;
+  return CLASSIFICATION_TIERS.find((tier) => safeHeight >= tier.min);
+}
+
+/** Formal wording printed on the generated certificate. */
 export function getClassification(heightCm) {
-  if (heightCm >= 200) return "CERTIFIED SKY GIANT";
-  if (heightCm >= 165) return "TOP-SHELF CHALLENGER";
-  if (heightCm >= 145) return "POCKET-SIZED ICON";
-  return "FUN-SIZED LEGEND";
+  return tierFor(heightCm).certificate;
+}
+
+/** Casual wording shown in the Height Analysis verdict. */
+export function getClassificationLabel(heightCm) {
+  return tierFor(heightCm).label;
 }
 
 export function comboMultiplier(combo) {

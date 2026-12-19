@@ -53,6 +53,12 @@ function SkyRise({ onGameEnd }) {
   const onGameEndRef = useRef(onGameEnd);
   const comboRef = useRef(0);
   const bestComboRef = useRef(0);
+  // Mirrors of score/popped so the round-ending tick can capture the final
+  // result directly instead of the "done" effect reading state from a stale
+  // closure (it may only depend on `phase`).
+  const scoreRef = useRef(0);
+  const poppedRef = useRef(0);
+  const finalResultRef = useRef(null);
   const highScoreRef = useRef(highScore);
   const highComboRef = useRef(highCombo);
   const deadlineRef = useRef(0);
@@ -85,6 +91,9 @@ function SkyRise({ onGameEnd }) {
     popTimers.current = [];
     comboRef.current = 0;
     bestComboRef.current = 0;
+    scoreRef.current = 0;
+    poppedRef.current = 0;
+    finalResultRef.current = null;
     deadlineRef.current = performance.now() + DURATION * 1000;
     hiddenAtRef.current = 0;
     setScore(0);
@@ -125,6 +134,13 @@ function SkyRise({ onGameEnd }) {
 
       const remainingMs = deadlineRef.current - now;
       if (remainingMs <= 0) {
+        // Capture the final result here, where the values are current, rather
+        // than letting the "done" effect read possibly-stale state.
+        finalResultRef.current = {
+          score: scoreRef.current,
+          popped: poppedRef.current,
+          bestCombo: bestComboRef.current,
+        };
         setTimeLeft(0);
         setPhase("done");
         return;
@@ -170,25 +186,31 @@ function SkyRise({ onGameEnd }) {
     };
   }, [phase, reducedMotion]);
 
-  // Persist + report final result when phase flips to done
+  // Persist + report the result captured by the round-ending tick.
   useEffect(() => {
     if (phase !== "done") return;
+    const final = finalResultRef.current;
+    if (!final) return;
     playChime();
 
     const prevBest = highScoreRef.current;
-    const best = Math.max(prevBest, score);
+    const best = Math.max(prevBest, final.score);
     highScoreRef.current = best;
     setHighScore(best);
-    setIsNewBest(score > 0 && score > prevBest);
+    setIsNewBest(final.score > 0 && final.score > prevBest);
     saveNumber(HS_KEY, best);
 
-    const bestComboValue = Math.max(highComboRef.current, bestCombo);
+    const bestComboValue = Math.max(highComboRef.current, final.bestCombo);
     highComboRef.current = bestComboValue;
     setHighCombo(bestComboValue);
     saveNumber(HS_POPS_KEY, bestComboValue);
 
-    onGameEndRef.current?.(score, popped);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Persist the best balloon count too, so the certificate can still render
+    // "(N popped)" after a reload instead of silently dropping it.
+    const bestPopped = Math.max(loadNumber(SCORE_KEYS.skyRisePopped), final.popped);
+    saveNumber(SCORE_KEYS.skyRisePopped, bestPopped);
+
+    onGameEndRef.current?.(final.score, final.popped);
   }, [phase]);
 
   // Combo timeout — reset combo if 1.3s pass without a pop
@@ -214,12 +236,14 @@ function SkyRise({ onGameEnd }) {
     comboRef.current = nextCombo;
 
     setScore((s) => s + earned);
+    scoreRef.current += earned;
     setCombo(nextCombo);
     if (nextCombo > bestComboRef.current) {
       bestComboRef.current = nextCombo;
       setBestCombo(nextCombo);
     }
     setPopped((p) => p + 1);
+    poppedRef.current += 1;
     playPop(b.type === "rainbow" ? 1.35 : b.type === "baby" ? 0.85 : 1);
 
     setBalloons((prev) => prev.filter((x) => x.id !== b.id));

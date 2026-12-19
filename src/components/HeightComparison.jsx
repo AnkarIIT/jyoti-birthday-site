@@ -1,10 +1,17 @@
 import React, { useEffect, useState } from "react";
 import { Target, Sparkles } from "lucide-react";
 import { playClick } from "../utils/sound";
+import { getClassification, getClassificationLabel } from "../utils/scoring";
+import { SCORE_KEYS } from "../utils/storage";
+import { usePersistentState } from "../hooks/usePersistentState";
 
 /**
  * Height Comparison Interactive
  * Compare Jyoti's height proportionally against everyday objects.
+ *
+ * `INITIAL_OBJECTS` is pure data — unlock progress lives in its own persisted
+ * list of names (see `unlockedNames`) so the catalogue can change without
+ * carrying UI state around with it.
  */
 const PRESETS = [
   { label: "Pocket Edition (150 cm)", value: 150 },
@@ -13,42 +20,34 @@ const PRESETS = [
 ];
 
 const INITIAL_OBJECTS = [
-  {
-    name: "Coffee Mug",
-    heightCm: 9,
-    note: "Still fits inside her morning attitude.",
-    unlocked: false,
-  },
-  { name: "Smartphone", heightCm: 15, note: "Vertical phone screen energy.", unlocked: false },
-  { name: "Door Handle", heightCm: 100, note: "Natural armrest territory.", unlocked: false },
-  {
-    name: "Mini Fridge",
-    heightCm: 150,
-    note: "Suspiciously close to official height.",
-    unlocked: true,
-  },
-  {
-    name: "Top Kitchen Shelf",
-    heightCm: 210,
-    note: "Requires a stool or dramatic sigh.",
-    unlocked: false,
-  },
-  {
-    name: "Basketball Hoop",
-    heightCm: 305,
-    note: "Needs a trampoline and 3 wishes.",
-    unlocked: false,
-  },
+  { name: "Coffee Mug", heightCm: 9, note: "Still fits inside her morning attitude." },
+  { name: "Smartphone", heightCm: 15, note: "Vertical phone screen energy." },
+  { name: "Door Handle", heightCm: 100, note: "Natural armrest territory." },
+  { name: "Mini Fridge", heightCm: 150, note: "Suspiciously close to official height." },
+  { name: "Top Kitchen Shelf", heightCm: 210, note: "Requires a stool or dramatic sigh." },
+  { name: "Basketball Hoop", heightCm: 305, note: "Needs a trampoline and 3 wishes." },
 ];
+
+// Field note you already start with.
+const DEFAULT_UNLOCKED = ["Mini Fridge"];
 
 const MIN_HEIGHT = 90;
 const MAX_HEIGHT = 350;
 
 function HeightComparison({ heightCm = 150, onHeightChange }) {
-  const [objects, setObjects] = useState(INITIAL_OBJECTS);
+  const [unlockedNames, setUnlockedNames] = usePersistentState(
+    SCORE_KEYS.unlockedObjects,
+    DEFAULT_UNLOCKED
+  );
   const [draft, setDraft] = useState(String(heightCm));
   const [showComparison, setShowComparison] = useState(true);
   const jyotiHeight = heightCm;
+
+  const unlocked = new Set(unlockedNames);
+  const objects = INITIAL_OBJECTS.map((obj) => ({
+    ...obj,
+    unlocked: unlocked.has(obj.name),
+  }));
 
   // Keep the box in sync when the height is changed from outside (slider, presets).
   useEffect(() => {
@@ -68,10 +67,12 @@ function HeightComparison({ heightCm = 150, onHeightChange }) {
     else updateHeight(val);
   };
 
-  const unlockObject = (index) => {
+  // Tapping an unlocked note locks it again, so the click sound always does
+  // something and the counter stays truthful.
+  const toggleObject = (name) => {
     playClick();
-    setObjects((prev) =>
-      prev.map((obj, idx) => (idx === index ? { ...obj, unlocked: true } : obj))
+    setUnlockedNames((prev) =>
+      prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name]
     );
   };
 
@@ -94,14 +95,8 @@ function HeightComparison({ heightCm = 150, onHeightChange }) {
   const maxScale = Math.max(305, jyotiHeight);
   const rulerTicks = [0, 50, 100, 150, 200, 250, 300];
 
-  const classification =
-    jyotiHeight >= 210
-      ? "giant mode activated!"
-      : jyotiHeight >= 165
-        ? "top-shelf ready!"
-        : jyotiHeight >= 145
-          ? "pocket-sized perfection!"
-          : "travel-size legend!";
+  // Shared with the certificate so both verdicts always agree.
+  const classification = getClassificationLabel(jyotiHeight);
 
   return (
     <div className="height-comparison-section">
@@ -190,25 +185,27 @@ function HeightComparison({ heightCm = 150, onHeightChange }) {
             <span className="height-badge">SUBJECT</span>
           </div>
 
-          {objects.map((obj, i) => {
+          {objects.map((obj) => {
             const cls = getComparisonClass(obj);
             return (
               <button
                 key={obj.name}
                 type="button"
                 className="comparison-row"
-                onClick={() => unlockObject(i)}
+                onClick={() => toggleObject(obj.name)}
+                aria-pressed={obj.unlocked}
+                aria-label={`${obj.unlocked ? "Lock" : "Unlock"} field note for ${obj.name}`}
               >
-                <div className="comparison-name">
+                <span className="comparison-name">
                   <span>{obj.name}</span>
                   <small>{obj.heightCm} cm</small>
-                </div>
-                <div className="comparison-track">
-                  <div
+                </span>
+                <span className="comparison-track">
+                  <span
                     className={`comparison-fill ${cls}`}
                     style={{ width: `${Math.min(100, (obj.heightCm / maxScale) * 100)}%` }}
                   />
-                </div>
+                </span>
                 <span className={`object-label ${cls}`}>{getRelationLabel(obj)}</span>
               </button>
             );
@@ -220,7 +217,7 @@ function HeightComparison({ heightCm = 150, onHeightChange }) {
         <div className="height-results">
           <div>
             <strong>Jyoti:</strong> {jyotiHeight} cm
-            <span className="height-badge">pocket-sized 🎉</span>
+            <span className="height-badge">{getClassification(jyotiHeight)}</span>
           </div>
           <div>
             <strong>Verdict:</strong> At {jyotiHeight} cm, Jyoti is {classification}
