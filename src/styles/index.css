@@ -1,4 +1,11 @@
-/* Split from src/style.css — edit the source section, not this file. */
+/*
+ * The whole site stylesheet, imported in one place.
+ *
+ * Order matters: these are contiguous blocks lifted from the original single
+ * file, so the cascade below is byte-for-byte the cascade it had before the
+ * split. Append new rules to the block they belong to rather than creating a
+ * new file, unless you are adding a genuinely new area of the site.
+ */
 @import "./fonts.css";
 @import "./tokens.css";
 @import "./shell.css";

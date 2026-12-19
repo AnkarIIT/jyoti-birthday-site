@@ -22,9 +22,10 @@ const REQUIRED_PATHS = [
   "src/utils/scoring.js",
   "src/utils/scoring.test.js",
   "public/og-image.jpg",
-  "public/fonts/dm-sans-400900-normal-latin.woff2",
-  "public/fonts/dm-mono-400-normal-latin.woff2",
-  "public/fonts/playfair-display-400700-normal-latin.woff2",
+  "public/fonts/OFL.txt",
+  "src/assets/fonts/dm-sans-400900-normal-latin.woff2",
+  "src/assets/fonts/dm-mono-400-normal-latin.woff2",
+  "src/assets/fonts/playfair-display-400700-normal-latin.woff2",
 ];
 
 const missing = REQUIRED_PATHS.filter((p) => !existsSync(resolve(root, p)));

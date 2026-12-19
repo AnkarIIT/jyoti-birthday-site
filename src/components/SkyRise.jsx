@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useRef, useState } from "react";
+import React, { memo, useCallback, useEffect, useRef, useState } from "react";
 import { Star, Sparkles, Trophy, Timer, MousePointerClick, Rocket, Crown } from "lucide-react";
 import { playPop, playChime, playClick } from "../utils/sound";
 import { loadNumber, saveNumber, SCORE_KEYS } from "../utils/storage";
@@ -68,6 +68,23 @@ function SkyRise({ onGameEnd }) {
   const finalResultRef = useRef(null);
   const deadlineRef = useRef(0);
   const hiddenAtRef = useRef(0);
+  // Live balloon state, owned by the animation frame instead of React state.
+  // The tick writes positions straight to the DOM, so a frame costs a handful
+  // of style writes rather than a full re-render of the HUD, overlays and
+  // legend. The `balloons` state below only records *which* balloons exist —
+  // it changes on spawn, pop and expiry, never per frame.
+  const balloonDataRef = useRef(new Map());
+  const balloonNodeRef = useRef(new Map());
+
+  const attachBalloon = useCallback((id, el) => {
+    if (el) balloonNodeRef.current.set(id, el);
+    else balloonNodeRef.current.delete(id);
+  }, []);
+
+  const clearBalloons = useCallback(() => {
+    balloonDataRef.current.clear();
+    balloonNodeRef.current.clear();
+  }, []);
 
   useEffect(() => {
     onGameEndRef.current = onGameEnd;
@@ -78,8 +95,9 @@ function SkyRise({ onGameEnd }) {
     return () => {
       popTimers.current.forEach((id) => clearTimeout(id));
       popTimers.current = [];
+      clearBalloons();
     };
-  }, []);
+  }, [clearBalloons]);
 
   const startGame = () => {
     playClick();
@@ -99,6 +117,7 @@ function SkyRise({ onGameEnd }) {
     setTimeLeft(DURATION);
     setBalloons([]);
     setPops([]);
+    clearBalloons();
     resetScoreFlag();
     spawnAccum.current = 0;
     setPhase("playing");
@@ -147,30 +166,43 @@ function SkyRise({ onGameEnd }) {
       if (spawnAccum.current >= spawnEvery) {
         spawnAccum.current = 0;
         const t = pickBalloonType();
-        setBalloons((prev) => [
-          ...prev,
-          {
-            id: ++idCounter,
-            x: 0.08 + Math.random() * 0.84,
-            y: 1.12,
-            wobble: Math.random() * Math.PI * 2,
-            drift: (Math.random() - 0.5) * 0.12,
-            type: t.type,
-            points: t.points,
-          },
-        ]);
+        const balloon = {
+          id: ++idCounter,
+          x: 0.08 + Math.random() * 0.84,
+          y: 1.12,
+          wobble: Math.random() * Math.PI * 2,
+          drift: (Math.random() - 0.5) * 0.12,
+          type: t.type,
+          points: t.points,
+        };
+        balloonDataRef.current.set(balloon.id, balloon);
+        setBalloons((prev) => [...prev, balloon]);
       }
 
-      setBalloons((prev) =>
-        prev
-          .map((b) => ({
-            ...b,
-            y: b.y - speed * dt,
-            x: Math.max(0.06, Math.min(0.94, b.x + b.drift * dt)),
-            wobble: b.wobble + dt * 2.4,
-          }))
-          .filter((b) => b.y > -0.15)
-      );
+      // Advance every balloon and hand the new position straight to its DOM
+      // node. The `balloons` state is untouched here, so a frame costs style
+      // writes instead of re-rendering the whole game.
+      const expired = [];
+      for (const [id, b] of balloonDataRef.current) {
+        b.y -= speed * dt;
+        b.x = Math.max(0.06, Math.min(0.94, b.x + b.drift * dt));
+        b.wobble += dt * 2.4;
+        const node = balloonNodeRef.current.get(id);
+        if (node) {
+          node.style.left = `${b.x * 100}%`;
+          node.style.top = `${b.y * 100}%`;
+          node.style.transform = `translate(-50%, -50%) scale(${1 + Math.sin(b.wobble) * 0.06}) rotate(${Math.sin(b.wobble * 0.7) * 8}deg)`;
+        }
+        if (b.y <= -0.15) expired.push(id);
+      }
+      if (expired.length > 0) {
+        const gone = new Set(expired);
+        for (const id of expired) {
+          balloonDataRef.current.delete(id);
+          balloonNodeRef.current.delete(id);
+        }
+        setBalloons((prev) => prev.filter((b) => !gone.has(b.id)));
+      }
 
       rafRef.current = requestAnimationFrame(tick);
     };
@@ -217,8 +249,12 @@ function SkyRise({ onGameEnd }) {
     e.stopPropagation();
     if (phase !== "playing") return;
 
+    // The rendered balloon only carries its spawn position now; the frame loop
+    // owns the live one, so the pop burst has to read it from there.
+    const live = balloonDataRef.current.get(b.id) ?? b;
+
     lastPopAt.current = Date.now();
-    const earned = Math.round(b.points * comboMultiplier(comboRef.current));
+    const earned = Math.round(live.points * comboMultiplier(comboRef.current));
     const nextCombo = comboRef.current + 1;
     comboRef.current = nextCombo;
 
@@ -231,11 +267,13 @@ function SkyRise({ onGameEnd }) {
     }
     setPopped((p) => p + 1);
     poppedRef.current += 1;
-    playPop(b.type === "rainbow" ? 1.35 : b.type === "baby" ? 0.85 : 1);
+    playPop(live.type === "rainbow" ? 1.35 : live.type === "baby" ? 0.85 : 1);
 
+    balloonDataRef.current.delete(b.id);
+    balloonNodeRef.current.delete(b.id);
     setBalloons((prev) => prev.filter((x) => x.id !== b.id));
     const popId = ++idCounter;
-    setPops((prev) => [...prev, { id: popId, x: b.x, y: b.y, type: b.type }]);
+    setPops((prev) => [...prev, { id: popId, x: live.x, y: live.y, type: live.type }]);
     const timerId = setTimeout(() => {
       setPops((prev) => prev.filter((p) => p.id !== popId));
     }, 420);
@@ -286,6 +324,7 @@ function SkyRise({ onGameEnd }) {
             balloons.map((b) => (
               <button
                 key={b.id}
+                ref={(el) => attachBalloon(b.id, el)}
                 className={`hga-balloon hga-${b.type}`}
                 style={{
                   left: `${b.x * 100}%`,

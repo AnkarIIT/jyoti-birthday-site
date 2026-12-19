@@ -1,10 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, lazy, Suspense, useRef, useState } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { Volume2, VolumeX } from "lucide-react";
 import Confetti from "./components/Confetti";
-import HeightGame from "./components/HeightGame";
 import HeightComparison from "./components/HeightComparison";
-import SkyRise from "./components/SkyRise";
 import Hero from "./sections/Hero";
 import CaseFile from "./sections/CaseFile";
 import CakeSection from "./sections/CakeSection";
@@ -14,7 +12,18 @@ import { isSoundMuted, playClick, toggleSoundMuted } from "./utils/sound";
 import { SCORE_KEYS, loadNumber } from "./utils/storage";
 import { usePersistentState } from "./hooks/usePersistentState";
 
+// The two games and the certificate are well below the fold and only needed
+// once the reader gets there, so they ship as separate chunks. The skeleton
+// reserves their space, which keeps the layout from jumping when they land.
+const SkyRise = lazy(() => import("./components/SkyRise"));
+const HeightGame = lazy(() => import("./components/HeightGame"));
+
 const CONFETTI_DURATION_MS = 4500;
+
+/** Placeholder shown while a game chunk loads; matches the arena's footprint. */
+function ChunkSkeleton() {
+  return <div className="chunk-skeleton" aria-busy="true" />;
+}
 
 /**
  * App shell: the sticky-free topbar, reading progress, confetti layer and the
@@ -148,7 +157,9 @@ export default function App() {
               Birthday balloons escape the stratosphere once a year. Catch them. Smash your score.
             </p>
           </div>
-          <SkyRise onGameEnd={handleSkyRiseEnd} />
+          <Suspense fallback={<ChunkSkeleton />}>
+            <SkyRise onGameEnd={handleSkyRiseEnd} />
+          </Suspense>
         </section>
 
         <CakeSection celebrate={celebrate} />
@@ -159,7 +170,9 @@ export default function App() {
             <h2>REACH THE TOP SHELF</h2>
             <p>Charge your jump and collect the stars, shorty.</p>
           </div>
-          <HeightGame onComplete={handleJumpComplete} />
+          <Suspense fallback={<ChunkSkeleton />}>
+            <HeightGame onComplete={handleJumpComplete} />
+          </Suspense>
         </section>
 
         <section className="height-comparison section-pad" id="height-comp">

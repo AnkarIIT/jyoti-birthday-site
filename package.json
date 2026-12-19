@@ -8,8 +8,10 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test",
-    "check": "npm run check:buildable && npm run lint && npm test && npm run build",
+    "check": "npm run check:buildable && npm run lint && npm test && npm run build && npm run check:bundle",
     "check:buildable": "node scripts/check-buildable.mjs",
+    "check:bundle": "node scripts/check-bundle.mjs",
+    "test:e2e": "npm run build && playwright test",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
@@ -22,6 +24,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",
+    "@playwright/test": "^1.66.1",
     "@vitejs/plugin-react": "^4.3.4",
     "eslint": "^9.17.0",
     "eslint-plugin-react": "^7.37.5",

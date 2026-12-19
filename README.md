@@ -66,9 +66,10 @@ src/
 - Sound effects are synthesised in-browser with the Web Audio API; no audio files.
 - The mute button persists across reloads.
 - Games are playable with mouse, touch and keyboard (tab + Enter on balloons, Space to charge the jump).
-- Fonts are self-hosted: DM Sans, DM Mono and Playfair Display live in `public/fonts/` as woff2,
-  so the page never waits on a third-party CDN and the certificate canvas draws with the real faces.
-  Their SIL Open Font License texts are in `public/fonts/OFL.txt`.
+- Fonts are self-hosted: DM Sans, DM Mono and Playfair Display live in `src/assets/fonts/` as woff2,
+  so Vite fingerprints them (immutable caching, no stale-font risk after an update) and the page
+  never waits on a third-party CDN. The certificate canvas draws with the real faces.
+  Their SIL Open Font License text ships with the site at `public/fonts/OFL.txt`.
 - Social preview: `public/og-image.jpg` (1200×630, a capture of the hero) is wired up via
   `og:image` / `twitter:image`. Most platforms resolve the relative path; if one doesn't,
   set `content` to the full `https://your-domain/og-image.jpg` in `index.html`.

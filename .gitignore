@@ -12,3 +12,8 @@ Thumbs.db
 *.wav
 *.m4a
 *.mp4
+
+# Playwright output
+test-results/
+playwright-report/
+blob-report/

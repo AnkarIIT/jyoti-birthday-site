@@ -1,8 +1,11 @@
-import { memo } from "react";
+import { memo, lazy, Suspense } from "react";
 import { motion } from "framer-motion";
 import { Heart, PartyPopper } from "lucide-react";
 import { playChime } from "../utils/sound";
-import CertificateGenerator from "../components/CertificateGenerator";
+
+// The certificate is canvas work that only matters at the very bottom of the
+// page, so its drawing code is its own chunk.
+const CertificateGenerator = lazy(() => import("../components/CertificateGenerator"));
 
 /**
  * Section 07 — the sign-off, the last confetti button and the certificate.
@@ -43,13 +46,17 @@ function FinalSection({ celebrate, skyRiseResult, jumpResult, heightCm }) {
           >
             ONE LAST CONFETTI ATTACK <PartyPopper size={17} />
           </button>
-          <CertificateGenerator
-            skyRiseScore={skyRiseResult.score}
-            skyRisePopped={skyRiseResult.popped}
-            jumpScore={jumpResult.score}
-            jumpStars={jumpResult.stars}
-            heightCm={heightCm}
-          />
+          {/* Reserves the button's space so the row does not reflow when the
+              certificate chunk arrives. */}
+          <Suspense fallback={<span className="primary-btn" aria-busy="true" aria-hidden="true" />}>
+            <CertificateGenerator
+              skyRiseScore={skyRiseResult.score}
+              skyRisePopped={skyRiseResult.popped}
+              jumpScore={jumpResult.score}
+              jumpStars={jumpResult.stars}
+              heightCm={heightCm}
+            />
+          </Suspense>
         </div>
         <div className="final-signoff">
           MADE WITH 50% ROASTS & 100% AFFECTION <Heart size={13} fill="currentColor" />
