@@ -1,0 +1,36 @@
+/* Split from src/style.css — edit the source section, not this file. */
+footer {
+  background: #201b23;
+  color: #9e9099;
+  padding: 22px 7vw;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 9px;
+}
+
+/* ── Confetti ───────────────────────────────────────────── */
+.confetti-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 50;
+  overflow: hidden;
+}
+
+.confetti-layer i {
+  position: absolute;
+  top: -15px;
+  width: 8px;
+  height: 13px;
+  animation: fall linear forwards;
+  border-radius: 2px;
+}
+
+@keyframes fall {
+  to {
+    transform: translateY(110vh) rotate(900deg);
+    opacity: 0.8;
+  }
+}

@@ -1,0 +1,130 @@
+/* Split from src/style.css — edit the source section, not this file. */
+* {
+  box-sizing: border-box;
+  touch-action: manipulation;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+}
+
+button,
+a {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+.site-shell {
+  overflow-x: hidden;
+  background: var(--cream);
+}
+
+.reading-progress {
+  position: fixed;
+  z-index: 30;
+  top: 0;
+  left: 0;
+  height: 3px;
+  background: var(--pink);
+}
+
+/* ── Topbar ─────────────────────────────────────────────── */
+.topbar {
+  height: 76px;
+  padding: 0 7vw;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #eadfe1;
+  background: #fffaf9;
+  position: relative;
+  z-index: 5;
+}
+
+.brand {
+  font-weight: 900;
+  letter-spacing: -1.5px;
+  font-size: 19px;
+  color: var(--ink);
+  text-decoration: none;
+  padding: 10px 0;
+}
+
+.brand span {
+  color: var(--pink);
+}
+
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.classified,
+.eyebrow,
+.section-kicker,
+.mini-label,
+.stat-label,
+.roast-top,
+.scroll-cue,
+footer,
+.hero-footnote,
+.portrait-caption,
+.cake-hint,
+.final-signoff {
+  font: 500 10px var(--mono);
+  letter-spacing: 1.1px;
+}
+
+.classified {
+  color: #6b5d64;
+}
+
+.classified i,
+.eyebrow-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff6f9e;
+  margin-right: 7px;
+  box-shadow: 0 0 0 4px #ffe1eb;
+}
+
+.sound-toggle {
+  border: 1px solid #eadfe1;
+  background: white;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: #74636c;
+  transition:
+    border-color 0.2s,
+    color 0.2s,
+    transform 0.2s;
+}
+
+.sound-toggle:hover {
+  border-color: var(--pink);
+  color: var(--pink);
+}
+
+.sound-toggle.sound-on {
+  border-color: var(--pink);
+  background: #fff0f5;
+  color: var(--pink);
+}
+
+.section-pad {
+  padding-left: 10vw;
+  padding-right: 10vw;
+}

@@ -1,0 +1,229 @@
+/* Split from src/style.css — edit the source section, not this file. */
+/* ── Mobile Responsive ──────────────────────────────────── */
+@media (max-width: 760px) {
+  .topbar {
+    height: 64px;
+    padding: 0 6vw;
+  }
+
+  .classified {
+    font-size: 8px;
+  }
+
+  .section-pad {
+    padding-left: 6vw;
+    padding-right: 6vw;
+  }
+
+  .hero {
+    padding-top: 65px;
+    padding-bottom: 85px;
+  }
+
+  .hero-grid {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+
+  .hero h1 {
+    font-size: clamp(57px, 14vw, 88px);
+  }
+
+  .hero-sub {
+    font-size: 15px;
+  }
+
+  .hero-art {
+    height: 370px;
+  }
+
+  .portrait-frame {
+    width: 245px;
+  }
+
+  .portrait-placeholder {
+    height: 270px;
+  }
+
+  .sticker-top {
+    right: 5%;
+  }
+
+  .sticker-bottom {
+    left: 5%;
+    bottom: 15px;
+  }
+
+  .scroll-cue {
+    left: 6vw;
+  }
+
+  .section-heading-row {
+    display: block;
+  }
+
+  .section-heading-row p {
+    margin-top: 20px;
+  }
+
+  .case-section,
+  .game-section,
+  .height-comparison,
+  .cake-section,
+  .letter-section {
+    padding-top: 76px;
+    padding-bottom: 76px;
+  }
+
+  .stats-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .stat-card {
+    min-height: 170px;
+  }
+
+  .stat-card strong {
+    margin-top: 20px;
+  }
+
+  .roast-box {
+    grid-template-columns: 1fr;
+    padding: 20px;
+  }
+
+  .roast-button {
+    justify-content: center;
+  }
+
+  .roast-content {
+    min-height: 110px;
+  }
+
+  .cake-card {
+    grid-template-columns: 1fr;
+    padding: 40px 7% 55px;
+  }
+
+  .cake-visual {
+    height: 280px;
+  }
+
+  .letter-wrap {
+    grid-template-columns: 1fr;
+    padding: 55px 7% 40px;
+  }
+
+  .letter-stamp {
+    right: 15px;
+    top: 15px;
+  }
+
+  .envelope {
+    margin-top: 25px;
+  }
+
+  .letter-message {
+    padding: 30px 23px;
+  }
+
+  .final-section {
+    padding-top: 90px;
+    padding-bottom: 85px;
+  }
+
+  .hga-arena {
+    height: min(64vh, 460px);
+    min-height: 360px;
+    border-radius: 16px;
+  }
+
+  .hga-hud {
+    top: 10px;
+    left: 8px;
+    right: 8px;
+  }
+
+  .hga-chip {
+    font-size: 10px;
+    padding: 8px 10px;
+  }
+
+  .hga-balloon {
+    width: 52px;
+    height: 62px;
+  }
+
+  .hga-legend {
+    gap: 10px;
+    font-size: 9px;
+  }
+
+  .height-game-container {
+    height: 360px;
+  }
+
+  .height-jyoti {
+    width: 40px;
+    height: 40px;
+  }
+
+  .height-score-panel span,
+  .height-game-hint {
+    font-size: 9px;
+    padding: 6px 9px;
+  }
+
+  .height-comparison-section {
+    padding: 24px 16px;
+  }
+
+  .comparison-row {
+    grid-template-columns: 115px 1fr auto;
+    gap: 8px;
+    padding: 8px 10px;
+  }
+
+  .certificate-modal-card {
+    padding: 22px 16px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hga-arena {
+    cursor: crosshair;
+  }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  button,
+  a,
+  .cake-visual,
+  .envelope {
+    -webkit-tap-highlight-color: transparent;
+  }
+  .hga-balloon::before {
+    width: 52px;
+    height: 60px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .hga-balloon,
+  .hga-cloud,
+  .hga-big-emoji,
+  .hga-timer.hga-urgent,
+  .height-star {
+    animation: none !important;
+  }
+}

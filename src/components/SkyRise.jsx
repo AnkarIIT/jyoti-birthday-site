@@ -1,8 +1,10 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { memo, useEffect, useRef, useState } from "react";
 import { Star, Sparkles, Trophy, Timer, MousePointerClick, Rocket, Crown } from "lucide-react";
 import { playPop, playChime, playClick } from "../utils/sound";
 import { loadNumber, saveNumber, SCORE_KEYS } from "../utils/storage";
 import { comboMultiplier } from "../utils/scoring";
+import { useReducedMotion } from "../hooks/useReducedMotion";
+import { useHighScore } from "../hooks/useHighScore";
 
 /**
  * SKY RISE — Balloon Blitz
@@ -40,10 +42,15 @@ function SkyRise({ onGameEnd }) {
   const [popped, setPopped] = useState(0);
   const [balloons, setBalloons] = useState([]);
   const [pops, setPops] = useState([]);
-  const [reducedMotion, setReducedMotion] = useState(false);
-  const [highScore, setHighScore] = useState(() => loadNumber(HS_KEY));
-  const [highCombo, setHighCombo] = useState(() => loadNumber(HS_POPS_KEY));
-  const [isNewBest, setIsNewBest] = useState(false);
+
+  const reducedMotion = useReducedMotion();
+  const scoreRecord = useHighScore(HS_KEY);
+  const comboRecord = useHighScore(HS_POPS_KEY);
+  const { record: recordScore, reset: resetScoreFlag } = scoreRecord;
+  const { record: recordCombo } = comboRecord;
+  // Aliases so the markup below reads the same as before the hook existed.
+  const { best: highScore, isNewBest } = scoreRecord;
+  const { best: highCombo } = comboRecord;
 
   const lastPopAt = useRef(0);
   const rafRef = useRef(null);
@@ -59,23 +66,12 @@ function SkyRise({ onGameEnd }) {
   const scoreRef = useRef(0);
   const poppedRef = useRef(0);
   const finalResultRef = useRef(null);
-  const highScoreRef = useRef(highScore);
-  const highComboRef = useRef(highCombo);
   const deadlineRef = useRef(0);
   const hiddenAtRef = useRef(0);
 
   useEffect(() => {
     onGameEndRef.current = onGameEnd;
   }, [onGameEnd]);
-
-  // Respect reduced motion preference
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReducedMotion(mq.matches);
-    const listener = (e) => setReducedMotion(e.matches);
-    mq.addEventListener("change", listener);
-    return () => mq.removeEventListener("change", listener);
-  }, []);
 
   // Cleanup pop timers on unmount
   useEffect(() => {
@@ -103,7 +99,7 @@ function SkyRise({ onGameEnd }) {
     setTimeLeft(DURATION);
     setBalloons([]);
     setPops([]);
-    setIsNewBest(false);
+    resetScoreFlag();
     spawnAccum.current = 0;
     setPhase("playing");
   };
@@ -193,17 +189,8 @@ function SkyRise({ onGameEnd }) {
     if (!final) return;
     playChime();
 
-    const prevBest = highScoreRef.current;
-    const best = Math.max(prevBest, final.score);
-    highScoreRef.current = best;
-    setHighScore(best);
-    setIsNewBest(final.score > 0 && final.score > prevBest);
-    saveNumber(HS_KEY, best);
-
-    const bestComboValue = Math.max(highComboRef.current, final.bestCombo);
-    highComboRef.current = bestComboValue;
-    setHighCombo(bestComboValue);
-    saveNumber(HS_POPS_KEY, bestComboValue);
+    recordScore(final.score);
+    recordCombo(final.bestCombo);
 
     // Persist the best balloon count too, so the certificate can still render
     // "(N popped)" after a reload instead of silently dropping it.
@@ -211,7 +198,7 @@ function SkyRise({ onGameEnd }) {
     saveNumber(SCORE_KEYS.skyRisePopped, bestPopped);
 
     onGameEndRef.current?.(final.score, final.popped);
-  }, [phase]);
+  }, [phase, recordScore, recordCombo]);
 
   // Combo timeout — reset combo if 1.3s pass without a pop
   useEffect(() => {
@@ -388,4 +375,6 @@ function SkyRise({ onGameEnd }) {
   );
 }
 
-export default SkyRise;
+// Memoised: its only prop is a stable callback, so it does not re-render when
+// the height slider (or anything else above it) updates.
+export default memo(SkyRise);

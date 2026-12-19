@@ -1,38 +1,16 @@
-import React, { useEffect, useState } from "react";
+import React, { memo, useEffect, useState } from "react";
 import { Target, Sparkles } from "lucide-react";
 import { playClick } from "../utils/sound";
 import { getClassification, getClassificationLabel } from "../utils/scoring";
 import { SCORE_KEYS } from "../utils/storage";
 import { usePersistentState } from "../hooks/usePersistentState";
-
-/**
- * Height Comparison Interactive
- * Compare Jyoti's height proportionally against everyday objects.
- *
- * `INITIAL_OBJECTS` is pure data — unlock progress lives in its own persisted
- * list of names (see `unlockedNames`) so the catalogue can change without
- * carrying UI state around with it.
- */
-const PRESETS = [
-  { label: "Pocket Edition (150 cm)", value: 150 },
-  { label: "Heels Mode (162 cm)", value: 162 },
-  { label: "Top Shelf (185 cm)", value: 185 },
-];
-
-const INITIAL_OBJECTS = [
-  { name: "Coffee Mug", heightCm: 9, note: "Still fits inside her morning attitude." },
-  { name: "Smartphone", heightCm: 15, note: "Vertical phone screen energy." },
-  { name: "Door Handle", heightCm: 100, note: "Natural armrest territory." },
-  { name: "Mini Fridge", heightCm: 150, note: "Suspiciously close to official height." },
-  { name: "Top Kitchen Shelf", heightCm: 210, note: "Requires a stool or dramatic sigh." },
-  { name: "Basketball Hoop", heightCm: 305, note: "Needs a trampoline and 3 wishes." },
-];
-
-// Field note you already start with.
-const DEFAULT_UNLOCKED = ["Mini Fridge"];
-
-const MIN_HEIGHT = 90;
-const MAX_HEIGHT = 350;
+import {
+  DEFAULT_UNLOCKED,
+  INITIAL_OBJECTS,
+  MAX_HEIGHT,
+  MIN_HEIGHT,
+  PRESETS,
+} from "../data/comparisonObjects";
 
 function HeightComparison({ heightCm = 150, onHeightChange }) {
   const [unlockedNames, setUnlockedNames] = usePersistentState(
@@ -248,4 +226,4 @@ function HeightComparison({ heightCm = 150, onHeightChange }) {
   );
 }
 
-export default HeightComparison;
+export default memo(HeightComparison);

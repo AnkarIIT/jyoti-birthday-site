@@ -1,0 +1,75 @@
+/* Split from src/style.css — edit the source section, not this file. */
+.certificate-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 16, 22, 0.82);
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  overscroll-behavior: contain;
+}
+
+.certificate-modal-card {
+  background: #fffaf9;
+  color: var(--ink);
+  padding: 28px;
+  max-width: 480px;
+  width: 100%;
+  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  border-radius: 16px;
+  position: relative;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+
+.certificate-modal-title {
+  margin: 0 auto 14px;
+  max-width: calc(100% - 88px);
+  font: italic 700 22px var(--serif);
+  color: var(--ink);
+}
+
+.modal-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  background: #ffe8ef;
+  border: 0;
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+}
+
+.certificate-preview-img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: min(62vh, 590px);
+  margin: 0 auto;
+  border-radius: 10px;
+  border: 1px solid #eadfe1;
+  box-shadow: 0 8px 22px rgba(43, 32, 39, 0.08);
+}
+
+.certificate-actions {
+  margin-top: 18px;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Shown next to the generate button when canvas rendering fails. */
+.certificate-error {
+  margin: 10px 0 0;
+  font: 500 11px var(--mono);
+  color: #b3385c;
+  max-width: 34ch;
+}

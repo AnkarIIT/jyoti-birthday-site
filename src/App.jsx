@@ -1,0 +1,184 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { motion, useScroll, useTransform } from "framer-motion";
+import { Volume2, VolumeX } from "lucide-react";
+import Confetti from "./components/Confetti";
+import HeightGame from "./components/HeightGame";
+import HeightComparison from "./components/HeightComparison";
+import SkyRise from "./components/SkyRise";
+import Hero from "./sections/Hero";
+import CaseFile from "./sections/CaseFile";
+import CakeSection from "./sections/CakeSection";
+import LetterSection from "./sections/LetterSection";
+import FinalSection from "./sections/FinalSection";
+import { isSoundMuted, playClick, toggleSoundMuted } from "./utils/sound";
+import { SCORE_KEYS, loadNumber } from "./utils/storage";
+import { usePersistentState } from "./hooks/usePersistentState";
+
+const CONFETTI_DURATION_MS = 4500;
+
+/**
+ * App shell: the sticky-free topbar, reading progress, confetti layer and the
+ * composition of every section.
+ *
+ * State lives here only when more than one section needs it (the results that
+ * feed the certificate, the height both the comparison and the certificate
+ * read, the sound toggle, and the shared confetti celebration). Everything
+ * else — the roast counter, the cake, the letter — stays inside its section.
+ */
+export default function App() {
+  const [confetti, setConfetti] = useState(false);
+  // Start from the saved bests so the certificate is not blank after a reload.
+  const [skyRiseResult, setSkyRiseResult] = useState(() => ({
+    score: loadNumber(SCORE_KEYS.skyRiseScore),
+    popped: loadNumber(SCORE_KEYS.skyRisePopped),
+  }));
+  const [jumpResult, setJumpResult] = useState(() => ({
+    score: loadNumber(SCORE_KEYS.jumpScore),
+    stars: loadNumber(SCORE_KEYS.jumpStars),
+  }));
+  // The certificate prints this as "Verified Height", so it must survive a
+  // reload like every other stat.
+  const [jyotiHeightCm, setJyotiHeightCm] = usePersistentState(SCORE_KEYS.heightCm, 150);
+  const [muted, setMuted] = useState(() => isSoundMuted());
+
+  const confettiTimerRef = useRef(null);
+
+  const { scrollYProgress } = useScroll();
+  const progress = useTransform(scrollYProgress, [0, 1], ["0%", "100%"]);
+
+  useEffect(() => {
+    return () => {
+      if (confettiTimerRef.current) clearTimeout(confettiTimerRef.current);
+    };
+  }, []);
+
+  /**
+   * Fire a confetti burst; repeated calls restart the timer, never stack.
+   *
+   * Memoised because every section that celebrates takes it as a prop — without
+   * this, dragging the height slider would re-render the whole page (the slider
+   * value lives here for the certificate).
+   */
+  const celebrate = useCallback(() => {
+    setConfetti(true);
+    if (confettiTimerRef.current) clearTimeout(confettiTimerRef.current);
+    confettiTimerRef.current = window.setTimeout(() => setConfetti(false), CONFETTI_DURATION_MS);
+  }, []);
+
+  // Stable so the memoised games below never re-render because of a parent
+  // update they do not care about.
+  const handleSkyRiseEnd = useCallback(
+    (score, popped) => {
+      setSkyRiseResult({ score, popped });
+      if (score > 0) celebrate();
+    },
+    [celebrate]
+  );
+
+  const handleJumpComplete = useCallback(
+    (score, stars) => {
+      setJumpResult({ score, stars });
+      if (score > 0) celebrate();
+    },
+    [celebrate]
+  );
+
+  const handleToggleSound = () => {
+    const nextMuted = toggleSoundMuted();
+    setMuted(nextMuted);
+    if (!nextMuted) playClick();
+  };
+
+  return (
+    <div className="site-shell">
+      <motion.div className="reading-progress" style={{ width: progress }} />
+      <Confetti active={confetti} />
+
+      <nav className="topbar">
+        <a className="brand" href="#top">
+          JYOTI<span>.EXE</span>
+        </a>
+        <div className="nav-right">
+          <span className="classified">
+            <i /> CLASSIFIED BIRTHDAY FILE
+          </span>
+          <button
+            type="button"
+            className={`sound-toggle ${muted ? "" : "sound-on"}`}
+            onClick={handleToggleSound}
+            aria-label={muted ? "Unmute sound effects" : "Mute sound effects"}
+            title={muted ? "Sound muted (tap to unmute)" : "Sound on (tap to mute)"}
+          >
+            {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+          </button>
+        </div>
+      </nav>
+
+      <main>
+        <Hero celebrate={celebrate} />
+
+        <section className="ticker" aria-label="Birthday ticker">
+          <div className="ticker-track">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <span key={i}>
+                HAPPY BIRTHDAY JYOTI ✳ CERTIFIED DRAMA QUEEN ✳ SMALL PACKAGE, BIG PROBLEMS ✳ WE LOVE
+                YOU ANYWAY ✳
+              </span>
+            ))}
+          </div>
+        </section>
+
+        <CaseFile />
+
+        <section className="game-section section-pad" id="sky-rise">
+          <div className="section-kicker">02 / SKY RISE</div>
+          <div className="section-heading-row">
+            <h2>
+              SKY RISE
+              <br />
+              <em>BALLOON BLITZ</em>
+            </h2>
+            <p>
+              Birthday balloons escape the stratosphere once a year. Catch them. Smash your score.
+            </p>
+          </div>
+          <SkyRise onGameEnd={handleSkyRiseEnd} />
+        </section>
+
+        <CakeSection celebrate={celebrate} />
+
+        <section className="game-section section-pad" id="game-zone">
+          <div className="section-kicker">04 / PLAY ZONE</div>
+          <div className="section-heading-row">
+            <h2>REACH THE TOP SHELF</h2>
+            <p>Charge your jump and collect the stars, shorty.</p>
+          </div>
+          <HeightGame onComplete={handleJumpComplete} />
+        </section>
+
+        <section className="height-comparison section-pad" id="height-comp">
+          <div className="section-kicker">05 / HEIGHT ANALYSIS</div>
+          <div className="section-heading-row">
+            <h2>HEIGHT COMPARISON</h2>
+            <p>See how Jyoti measures up</p>
+          </div>
+          <HeightComparison heightCm={jyotiHeightCm} onHeightChange={setJyotiHeightCm} />
+        </section>
+
+        <LetterSection />
+
+        <FinalSection
+          celebrate={celebrate}
+          skyRiseResult={skyRiseResult}
+          jumpResult={jumpResult}
+          heightCm={jyotiHeightCm}
+        />
+      </main>
+
+      <footer>
+        <span>JYOTI.EXE © BIRTHDAY EDITION</span>
+        <span>NO HEIGHT WAS ADDED IN THE MAKING OF THIS WEBSITE.</span>
+      </footer>
+    </div>
+  );
+}

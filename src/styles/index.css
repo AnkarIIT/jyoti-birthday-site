@@ -1,0 +1,11 @@
+/* Split from src/style.css — edit the source section, not this file. */
+@import "./fonts.css";
+@import "./tokens.css";
+@import "./shell.css";
+@import "./hero.css";
+@import "./sections.css";
+@import "./games.css";
+@import "./features.css";
+@import "./certificate.css";
+@import "./footer.css";
+@import "./responsive.css";

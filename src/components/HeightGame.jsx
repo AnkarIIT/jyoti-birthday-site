@@ -1,8 +1,10 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { memo, useEffect, useRef, useState } from "react";
 import { Star, Sparkles, Zap, Trophy, Crown } from "lucide-react";
 import { playBoing, playPop, playChime, playClick } from "../utils/sound";
-import { loadNumber, saveNumber, SCORE_KEYS } from "../utils/storage";
+import { SCORE_KEYS } from "../utils/storage";
 import { FLOOR_PCT, TOP_SHELF_PCT, jumpPeakPct } from "../utils/scoring";
+import { useReducedMotion } from "../hooks/useReducedMotion";
+import { useHighScore } from "../hooks/useHighScore";
 
 /**
  * "Reach the Top Shelf" physics-based jump game.
@@ -27,7 +29,15 @@ function createStars() {
 }
 
 function HeightGame({ onComplete }) {
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const reducedMotion = useReducedMotion();
+  const scoreRecord = useHighScore(HS_KEY);
+  const starsRecord = useHighScore(STARS_KEY);
+  const { record: recordScore, reset: resetScoreFlag } = scoreRecord;
+  const { record: recordStars } = starsRecord;
+  // Aliases so the markup below reads the same as before the hooks existed.
+  const { best: highScore, isNewBest } = scoreRecord;
+  const { best: highStars } = starsRecord;
+
   const [isPlaying, setIsPlaying] = useState(false);
   const [isCharging, setIsCharging] = useState(false);
   const [isJumping, setIsJumping] = useState(false);
@@ -38,9 +48,6 @@ function HeightGame({ onComplete }) {
   const [score, setScore] = useState(0);
   const [collected, setCollected] = useState(0);
   const [gameOver, setGameOver] = useState(false);
-  const [isNewBest, setIsNewBest] = useState(false);
-  const [highScore, setHighScore] = useState(() => loadNumber(HS_KEY));
-  const [highStars, setHighStars] = useState(() => loadNumber(STARS_KEY));
 
   const arenaRef = useRef(null);
   const onCompleteRef = useRef(onComplete);
@@ -49,8 +56,6 @@ function HeightGame({ onComplete }) {
   const scoreRef = useRef(0);
   const collectedRef = useRef(0);
   const starsRef = useRef([]);
-  const highScoreRef = useRef(highScore);
-  const highStarsRef = useRef(highStars);
   const chargeRafRef = useRef(null);
   const jumpRafRef = useRef(null);
   const lastDragYRef = useRef(0);
@@ -64,14 +69,6 @@ function HeightGame({ onComplete }) {
   useEffect(() => {
     onCompleteRef.current = onComplete;
   }, [onComplete]);
-
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReducedMotion(mq.matches);
-    const listener = (e) => setReducedMotion(e.matches);
-    mq.addEventListener("change", listener);
-    return () => mq.removeEventListener("change", listener);
-  }, []);
 
   // Cancel active RAFs on unmount
   useEffect(() => {
@@ -102,7 +99,7 @@ function HeightGame({ onComplete }) {
     setIsCharging(false);
     setIsJumping(false);
     setGameOver(false);
-    setIsNewBest(false);
+    resetScoreFlag();
     setIsPlaying(true);
   };
 
@@ -145,17 +142,10 @@ function HeightGame({ onComplete }) {
     setGameOver(true);
     playChime();
 
-    const prevBest = highScoreRef.current;
-    const best = Math.max(prevBest, finalScore);
-    highScoreRef.current = best;
-    setHighScore(best);
-    setIsNewBest(finalScore > 0 && finalScore > prevBest);
-    saveNumber(HS_KEY, best);
-
-    const bestStars = Math.max(highStarsRef.current, finalCollected);
-    highStarsRef.current = bestStars;
-    setHighStars(bestStars);
-    saveNumber(STARS_KEY, bestStars);
+    // `recordScore` / `recordStars` are stable for a given key, so calling them
+    // from the animation frame that finishes the jump is safe.
+    recordScore(finalScore);
+    recordStars(finalCollected);
 
     onCompleteRef.current?.(finalScore, finalCollected);
   };
@@ -473,4 +463,4 @@ function HeightGame({ onComplete }) {
   );
 }
 
-export default HeightGame;
+export default memo(HeightGame);

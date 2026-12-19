@@ -13,8 +13,10 @@ npm run dev
 Open the local URL Vite prints (usually http://localhost:5173).
 
 ```bash
-npm test      # scoring rules (node:test, no extra dependencies)
-npm run build # production files in dist/
+npm test        # scoring + storage rules (node:test, no extra dependencies)
+npm run build   # production files in dist/
+npm run check   # the full gate: buildable → lint → test → build (same as CI)
+npm run format  # Prettier over the repo
 ```
 
 Deploy the `dist/` folder to Vercel, Netlify, or any static host.
@@ -35,9 +37,29 @@ The certificate falls back to those saved bests after a reload.
 
 ## Personalize before sharing
 
-- **Letter:** edit the `letter-message` block in `src/main.jsx`.
-- **Roasts / heading copy:** the `ROASTS` array and section text in `src/main.jsx`.
-- **Hero photo:** the portrait is a designed placeholder. Replace the `.portrait-placeholder` block in `src/main.jsx` with an `<img src="/photos/jyoti-1.jpg" ... />` and style it in `src/style.css`.
+- **Letter:** edit `LETTER` in `src/content.js`.
+- **Roasts / heading copy:** the `ROASTS` array in `src/content.js`, and the section text in
+  `src/sections/*.jsx`.
+- **Object comparison:** the catalogue (names, heights, field notes, presets) lives in
+  `src/data/comparisonObjects.js`.
+- **Hero photo:** the portrait is a designed placeholder. Replace the `.portrait-placeholder`
+  block in `src/sections/Hero.jsx` with an `<img src="/photos/jyoti-1.jpg" ... />` and style it in
+  `src/styles/hero.css`.
+
+## Project layout
+
+```
+src/
+  main.jsx            entry: migrate storage, mount <App />
+  App.jsx             shell: topbar, reading progress, confetti, section order
+  content.js          all personal copy (roasts, letter)
+  data/               catalogue data (height comparison objects)
+  sections/           Hero, CaseFile, CakeSection, LetterSection, FinalSection
+  components/         games, certificate, confetti, error boundary
+  hooks/              usePersistentState, useHighScore, useReducedMotion
+  styles/             split from one stylesheet; index.css imports them in cascade order
+  utils/              scoring, storage, sound (+ tests)
+```
 
 ## Notes
 
