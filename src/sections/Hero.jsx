@@ -83,7 +83,7 @@ function Hero({ celebrate }) {
           <div className="art-sticker sticker-top">100% DRAMA</div>
           <div className="portrait-frame">
             <img
-              src="/Picture.png"
+              src="/Picture.jpg"
               alt="Jyoti"
               className="portrait-photo"
             />
