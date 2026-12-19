@@ -189,6 +189,13 @@
   color: #ff9dbb;
 }
 
+.final-section .mini-label {
+  font: 700 13px var(--mono);
+  letter-spacing: 2px;
+  margin-bottom: 12px;
+  display: block;
+}
+
 .cake-copy h2 {
   font-size: clamp(45px, 5vw, 65px);
   margin: 22px 0;
