@@ -72,3 +72,41 @@
   color: #b3385c;
   max-width: 34ch;
 }
+
+/* Share row under the final actions. */
+.share-row {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 18px;
+  flex-wrap: wrap;
+}
+
+.share-btn {
+  font: 500 11px var(--mono);
+  letter-spacing: 0.8px;
+  color: var(--ink);
+  background: #fff0f5;
+  border: 1px solid #fdd6e6;
+  border-radius: 30px;
+  padding: 10px 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    transform 0.1s;
+}
+
+.share-btn:hover,
+.share-btn:focus-visible {
+  background: var(--pink);
+  border-color: var(--pink);
+  color: white;
+}
+
+.share-btn:active {
+  transform: scale(0.97);
+}

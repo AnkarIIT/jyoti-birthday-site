@@ -191,6 +191,16 @@ h2 em {
   z-index: 1;
 }
 
+/* Real photo — fills the frame. Kept out of the placeholder so the gradient
+   and circles show when no photo is provided. */
+.portrait-photo {
+  display: block;
+  width: 100%;
+  height: 340px;
+  object-fit: cover;
+  border-radius: 0;
+}
+
 .portrait-caption {
   height: 42px;
   display: flex;

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, lazy, Suspense, useRef, useState } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
-import { Volume2, VolumeX } from "lucide-react";
+import { Volume2, VolumeX, Share2 } from "lucide-react";
 import Confetti from "./components/Confetti";
 import HeightComparison from "./components/HeightComparison";
 import Hero from "./sections/Hero";
@@ -23,6 +23,93 @@ const CONFETTI_DURATION_MS = 4500;
 /** Placeholder shown while a game chunk loads; matches the arena's footprint. */
 function ChunkSkeleton() {
   return <div className="chunk-skeleton" aria-busy="true" />;
+}
+
+/** Section IDs and their labels for the topbar navigation. */
+const SECTIONS = [
+  { id: "top", label: "Hero" },
+  { id: "case-file", label: "Case File" },
+  { id: "sky-rise", label: "Sky Rise" },
+  { id: "cake", label: "Cake" },
+  { id: "game-zone", label: "Play Zone" },
+  { id: "height-comp", label: "Height" },
+  { id: "letter", label: "Letter" },
+  { id: "final", label: "Final" },
+];
+
+/** Which section the viewport is currently in — drives the active nav link. */
+function useActiveSection() {
+  const [activeId, setActiveId] = useState("top");
+  const observerRef = useRef(null);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setActiveId(entry.target.id);
+            return;
+          }
+        }
+      },
+      { rootMargin: "-80px 0px -66% 0px" }
+    );
+    observerRef.current = observer;
+    for (const { id } of SECTIONS) {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    }
+    return () => observer.disconnect();
+  }, []);
+
+  return activeId;
+}
+
+/** Adds .scrolled to the topbar once the page moves down, so the shadow appears. */
+function useTopbarShadow(topbarRef) {
+  useEffect(() => {
+    const onScroll = () => {
+      if (topbarRef.current) {
+        topbarRef.current.classList.toggle("scrolled", window.scrollY > 10);
+      }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [topbarRef]);
+}
+
+/** Birthday countdown: "X days Y hours Z minutes until Jyoti's birthday!" */
+function BirthdayCountdown() {
+  const [timeLeft, setTimeLeft] = useState(() => {
+    const now = new Date();
+    const target = new Date(now.getFullYear(), 5, 19); // June 19
+    if (target < now) target.setFullYear(target.getFullYear() + 1);
+    return Math.max(0, target.getTime() - now.getTime());
+  });
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      const now = new Date();
+      const target = new Date(now.getFullYear(), 5, 19);
+      if (target < now) target.setFullYear(target.getFullYear() + 1);
+      const ms = Math.max(0, target.getTime() - now.getTime());
+      setTimeLeft(ms);
+    }, 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  if (timeLeft === 0) return <span className="countdown birthday-today">🎂 IT'S JYOTI'S BIRTHDAY! 🎂</span>;
+
+  const days = Math.floor(timeLeft / 86_400_000);
+  const hours = Math.floor((timeLeft % 86_400_000) / 3_600_000);
+  const minutes = Math.floor((timeLeft % 3_600_000) / 60_000);
+
+  const parts = [];
+  if (days) parts.push(`${days}d`);
+  if (hours) parts.push(`${hours}h`);
+  parts.push(`${minutes}m`);
+
+  return <span className="countdown">{parts.join(" ")} until Jyoti's birthday!</span>;
 }
 
 /**
@@ -98,22 +185,37 @@ export default function App() {
     if (!nextMuted) playClick();
   };
 
+  const topbarRef = useRef(null);
+  useTopbarShadow(topbarRef);
+  const activeSection = useActiveSection();
+
   return (
     <div className="site-shell">
       <motion.div className="reading-progress" style={{ width: progress }} aria-hidden="true" />
       <Confetti active={confetti} />
 
-      {/* A banner landmark, not a navigation landmark: the only link in here
-          is the brand anchor, so a nav role would advertise a menu that does
-          not exist. */}
-      <header className="topbar">
+      {/* A banner landmark with section navigation. */}
+      <header className="topbar" ref={topbarRef}>
         <a className="brand" href="#top">
           JYOTI<span>.EXE</span>
         </a>
+        <nav className="topbar-nav" aria-label="Case file sections">
+          {SECTIONS.map(({ id, label }) => (
+            <a
+              key={id}
+              href={`#${id}`}
+              className={activeSection === id ? "active" : ""}
+              aria-current={activeSection === id ? "location" : undefined}
+            >
+              {label}
+            </a>
+          ))}
+        </nav>
         <div className="nav-right">
           <span className="classified">
             <i /> CLASSIFIED BIRTHDAY FILE
           </span>
+          <BirthdayCountdown />
           <button
             type="button"
             className={`sound-toggle ${muted ? "" : "sound-on"}`}

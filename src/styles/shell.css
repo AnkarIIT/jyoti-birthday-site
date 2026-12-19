@@ -58,8 +58,50 @@ button {
   justify-content: space-between;
   border-bottom: 1px solid #eadfe1;
   background: #fffaf9;
-  position: relative;
-  z-index: 5;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+
+.topbar.scrolled {
+  box-shadow: 0 4px 16px rgba(39, 33, 42, 0.08);
+}
+
+/* Section navigation inside the topbar. Hidden on small viewports where it
+   would crowd the brand and sound toggle; shown at ≥640px. */
+.topbar-nav {
+  display: none;
+  gap: 8px;
+  margin-left: auto;
+}
+
+@media (min-width: 640px) {
+  .topbar-nav {
+    display: flex;
+  }
+}
+
+.topbar-nav a {
+  font: 500 11px var(--mono);
+  letter-spacing: 0.8px;
+  color: #6b5e65;
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: 20px;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.topbar-nav a:hover,
+.topbar-nav a:focus-visible {
+  background: #ffe0ea;
+  color: var(--ink);
+}
+
+.topbar-nav a.active {
+  background: var(--pink);
+  color: white;
 }
 
 .brand {
@@ -136,6 +178,29 @@ footer,
   border-color: var(--pink);
   background: #fff0f5;
   color: var(--pink);
+}
+
+/* Birthday countdown in the topbar. */
+.countdown {
+  font: 500 10px var(--mono);
+  letter-spacing: 1.1px;
+  color: #6b5d64;
+  white-space: nowrap;
+}
+
+.countdown.birthday-today {
+  color: var(--pink);
+  animation: birthdayPulse 1.2s ease-in-out infinite;
+}
+
+@keyframes birthdayPulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
 }
 
 .section-pad {

@@ -1,20 +1,51 @@
-import { memo, lazy, Suspense } from "react";
+import { memo, lazy, Suspense, useCallback, useState } from "react";
 import { motion } from "framer-motion";
-import { Heart, PartyPopper } from "lucide-react";
-import { playChime } from "../utils/sound";
+import { Heart, PartyPopper, Share2, Copy, Check } from "lucide-react";
+import { playChime, playClick } from "../utils/sound";
 
 // The certificate is canvas work that only matters at the very bottom of the
 // page, so its drawing code is its own chunk.
 const CertificateGenerator = lazy(() => import("../components/CertificateGenerator"));
 
 /**
- * Section 07 — the sign-off, the last confetti button and the certificate.
+ * Section 07 — the sign-off, the last confetti button, a share row, and the certificate.
  *
  * The certificate reads the best scores and the verified height straight from
  * App state, which is hydrated from localStorage so it is never blank after a
  * reload.
  */
 function FinalSection({ celebrate, skyRiseResult, jumpResult, heightCm }) {
+  const [copied, setCopied] = useState(false);
+
+  const shareUrl = useCallback(() => {
+    if (typeof window === "undefined") return "";
+    return window.location.href;
+  }, []);
+
+  const handleShare = async () => {
+    playClick();
+    const url = shareUrl();
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: "Jyoti.exe — Birthday Edition",
+          text: "A highly classified birthday file for Jyoti. Games, roasts, and a certificate!",
+          url,
+        });
+        return;
+      } catch {
+        // User cancelled or share failed — fall through to clipboard.
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard API not available (e.g., insecure context) — silently ignore.
+    }
+  };
+
   return (
     <section className="final-section section-pad">
       <motion.div
@@ -58,6 +89,28 @@ function FinalSection({ celebrate, skyRiseResult, jumpResult, heightCm }) {
             />
           </Suspense>
         </div>
+
+        {/* Share row — works with Web Share API on mobile, falls back to
+            clipboard copy. The "Copied!" toast is a tiny local state flip. */}
+        <div className="share-row">
+          <button type="button" className="share-btn" onClick={handleShare} aria-label="Share this page">
+            <Share2 size={16} /> {copied ? <Check size={16} /> : "Share this case file"}
+          </button>
+          <button
+            type="button"
+            className="share-btn"
+            onClick={() => {
+              playClick();
+              navigator.clipboard?.writeText(shareUrl());
+              setCopied(true);
+              setTimeout(() => setCopied(false), 2000);
+            }}
+            aria-label="Copy link to case file"
+          >
+            <Copy size={16} /> {copied ? "Copied!" : "Copy link"}
+          </button>
+        </div>
+
         <div className="final-signoff">
           MADE WITH 50% ROASTS & 100% AFFECTION <Heart size={13} fill="currentColor" />
         </div>
