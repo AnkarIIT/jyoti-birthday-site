@@ -82,15 +82,11 @@ function Hero({ celebrate }) {
         >
           <div className="art-sticker sticker-top">100% DRAMA</div>
           <div className="portrait-frame">
-            {/* To add a real photo: replace the .portrait-placeholder div below with
-                <img src="/photos/jyoti-1.jpg" alt="Jyoti" className="portrait-photo" />
-                and ensure the image file is in public/photos/ (Vite copies public/
-                verbatim). The frame styles handle both the placeholder and the photo. */}
-            <div className="portrait-placeholder">
-              <span className="portrait-emoji">🎀</span>
-              <span className="portrait-big">J</span>
-              <small>YOUR PHOTO GOES HERE</small>
-            </div>
+            <img
+              src="/Picture.png"
+              alt="Jyoti"
+              className="portrait-photo"
+            />
             <div className="portrait-caption">
               THE SUSPECT <span>♡</span>
             </div>
