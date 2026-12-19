@@ -69,6 +69,19 @@ test("the letter opens and closes", async ({ page }) => {
   await expect(page.locator(".letter-message")).toHaveCount(0);
 });
 
+test("the letter message types out with typewriter effect", async ({ page }) => {
+  await page.goto("/");
+  await page.locator(".envelope").click();
+  // Wait for the typewriter to finish all paragraphs (~420 chars at 35ms + pauses)
+  await expect.poll(() => page.locator(".letter-message").textContent(), { timeout: 30000 }).toContain(
+    "With lots of love, and slightly less respect for your height. ♡"
+  );
+  const message = page.locator(".letter-message");
+  await expect(message).toContainText("Dear Jyoti");
+  // Cursor should not be present after typing completes
+  await expect(page.locator(".typewriter-cursor")).toHaveCount(0);
+});
+
 test("the height verdict follows the slider", async ({ page }) => {
   await page.goto("/");
   // Drive the number field rather than the range input: React's value tracker

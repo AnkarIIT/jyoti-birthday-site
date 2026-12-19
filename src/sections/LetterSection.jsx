@@ -1,28 +1,139 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Heart, X } from "lucide-react";
-import { playClick } from "../utils/sound";
+import { playClick, playChime } from "../utils/sound";
 import { LETTER } from "../content";
+import { useReducedMotion } from "../hooks/useReducedMotion";
 
 /**
- * Section 06 — the sealed letter.
+ * Types out paragraphs sequentially with a typewriter effect.
+ * Each paragraph completes before the next begins.
+ */
+function TypewriterText({ paragraphs, active, speed = 30, pauseBetween = 700 }) {
+  const [paraIndex, setParaIndex] = useState(0);
+  const [charIndex, setCharIndex] = useState(0);
+  const timerRef = useRef(null);
+
+  const currentParagraph = paragraphs[paraIndex] ?? "";
+
+  useEffect(() => {
+    if (!active) {
+      setParaIndex(0);
+      setCharIndex(0);
+      return;
+    }
+    if (paraIndex >= paragraphs.length) return;
+
+    if (timerRef.current) clearTimeout(timerRef.current);
+
+    const next = () => {
+      if (charIndex < currentParagraph.length) {
+        setCharIndex(charIndex + 1);
+        timerRef.current = setTimeout(next, speed);
+      } else if (paraIndex < paragraphs.length - 1) {
+        timerRef.current = setTimeout(() => {
+          setCharIndex(0);
+          setParaIndex((prev) => prev + 1);
+        }, pauseBetween);
+      }
+    };
+
+    timerRef.current = setTimeout(next, speed);
+
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, [active, paragraphs, paraIndex, charIndex, currentParagraph.length, speed, pauseBetween]);
+
+  const typing = paraIndex < paragraphs.length && charIndex < currentParagraph.length;
+
+  return (
+    <>
+      {paragraphs.map((p, i) => {
+        if (i < paraIndex) {
+          return <p key={i} className="letter-para">{p}</p>;
+        }
+        if (i === paraIndex) {
+          return (
+            <p key={i} className="letter-para">
+              {currentParagraph.slice(0, charIndex)}
+              {typing && <span className="typewriter-cursor" aria-hidden="true">|</span>}
+            </p>
+          );
+        }
+        return (
+          <p key={i} className="letter-para" style={{ opacity: 0, height: 0 }} />
+        );
+      })}
+    </>
+  );
+}
+
+/**
+ * Section 06 — the sealed letter with animated reveal.
  *
- * The envelope is a real <button>; its children are absolutely positioned (or
- * flex containers), so spans render exactly like the divs they replaced while
- * keeping the markup valid.
+ * Animation sequence on open:
+ *   1. Seal "pops" off the envelope
+ *   2. Flap rotates open
+ *   3. Letter paper slides out from under the flap
+ *   4. Message panel slides up and types out character by character
+ *
+ * On close, everything reverses.
+ *
+ * The envelope is a real <button> — Enter/Space work natively.
  */
 export default function LetterSection() {
-  const [letterOpen, setLetterOpen] = useState(false);
+  const reducedMotion = useReducedMotion();
+  const [isOpen, setIsOpen] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+  const [sealPopped, setSealPopped] = useState(false);
+  const openTimerRef = useRef(null);
 
-  const toggleLetter = () => {
-    playClick();
-    setLetterOpen((v) => !v);
-  };
+  const paragraphsToType = [
+    LETTER.greeting,
+    ...LETTER.paragraphs,
+    LETTER.signoff,
+  ];
 
-  const closeLetter = () => {
+  const toggleLetter = useCallback(() => {
     playClick();
-    setLetterOpen(false);
-  };
+    if (!isOpen) {
+      setIsOpen(true);
+      setSealPopped(true);
+      openTimerRef.current = setTimeout(() => {
+        setRevealed(true);
+      }, reducedMotion ? 0 : 700);
+    } else {
+      setRevealed(false);
+      if (openTimerRef.current) clearTimeout(openTimerRef.current);
+      setTimeout(() => {
+        setSealPopped(false);
+        setIsOpen(false);
+      }, reducedMotion ? 0 : 400);
+    }
+  }, [isOpen, reducedMotion]);
+
+  const closeLetter = useCallback(() => {
+    playClick();
+    setRevealed(false);
+    if (openTimerRef.current) clearTimeout(openTimerRef.current);
+    setTimeout(() => {
+      setSealPopped(false);
+      setIsOpen(false);
+    }, reducedMotion ? 0 : 400);
+  }, [reducedMotion]);
+
+  useEffect(() => {
+    if (revealed && !reducedMotion) {
+      playChime();
+    }
+  }, [revealed, reducedMotion]);
+
+  useEffect(() => {
+    return () => {
+      if (openTimerRef.current) clearTimeout(openTimerRef.current);
+    };
+  }, []);
 
   return (
     <section className="letter-section section-pad" id="letter">
@@ -41,31 +152,58 @@ export default function LetterSection() {
           </h2>
           <p>{LETTER.intro}</p>
         </div>
+
         <motion.button
           type="button"
-          className={`envelope ${letterOpen ? "opened" : ""}`}
+          className={`envelope ${isOpen ? "opened" : ""} ${sealPopped ? "seal-popped" : ""}`}
           onClick={toggleLetter}
           whileHover={{ y: -5 }}
           whileTap={{ scale: 0.98 }}
-          aria-expanded={letterOpen}
+          aria-expanded={isOpen}
+          aria-label={isOpen ? "Close the letter" : "Open the letter"}
         >
           <span className="envelope-back" />
-          <span className="letter-paper">
+          <motion.span
+            className="letter-paper"
+            animate={{
+              y: isOpen ? -110 : 0,
+              opacity: isOpen ? 0 : 1,
+              transition: { duration: reducedMotion ? 0 : 0.5 },
+            }}
+          >
             <Heart size={20} fill="currentColor" />
             <strong>{LETTER.greeting}</strong>
-            <span>Tap to {letterOpen ? "close" : "open"} your letter</span>
-          </span>
+            <span>Tap to {isOpen ? "close" : "open"} your letter</span>
+          </motion.span>
           <span className="envelope-front" />
-          <span className="envelope-flap" />
-          <span className="envelope-seal">♡</span>
+          <motion.span
+            className="envelope-flap"
+            animate={{
+              rotateX: isOpen ? 180 : 0,
+              zIndex: isOpen ? 0 : 3,
+              transition: { duration: reducedMotion ? 0 : 0.6 },
+            }}
+          />
+          <motion.span
+            className="envelope-seal"
+            animate={{
+              scale: sealPopped ? 0 : 1,
+              opacity: sealPopped ? 0 : 1,
+              transition: { duration: reducedMotion ? 0 : 0.4 },
+            }}
+          >
+            ♡
+          </motion.span>
         </motion.button>
+
         <AnimatePresence>
-          {letterOpen && (
+          {revealed && (
             <motion.div
               className="letter-message"
-              initial={{ opacity: 0, y: 20, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 30 }}
+              transition={reducedMotion ? { duration: 0 } : { duration: 0.5 }}
             >
               <button
                 type="button"
@@ -77,10 +215,15 @@ export default function LetterSection() {
               </button>
               <span className="mini-label">A NOTE FROM YOUR FAVOURITE PERSON</span>
               <h3>{LETTER.greeting}</h3>
-              {LETTER.paragraphs.map((paragraph) => (
-                <p key={paragraph.slice(0, 32)}>{paragraph}</p>
-              ))}
-              <strong>{LETTER.signoff}</strong>
+              <TypewriterText
+                paragraphs={paragraphsToType}
+                active={revealed}
+                speed={reducedMotion ? 1 : 35}
+                pauseBetween={reducedMotion ? 0 : 700}
+              />
+              <div className="letter-signoff-hint" aria-hidden="true">
+                {revealed && <span role="img" aria-label="sealed with a kiss">♡</span>}
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
