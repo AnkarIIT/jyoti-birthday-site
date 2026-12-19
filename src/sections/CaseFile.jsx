@@ -41,19 +41,16 @@ export default function CaseFile() {
             SIZE
           </strong>
           <span className="stat-foot">Travel-friendly human.</span>
-          <span className="stat-doodle">↗</span>
         </div>
         <div className="stat-card stat-yellow">
           <span className="stat-label">DRAMA LEVEL</span>
           <strong>∞ / 10</strong>
           <span className="stat-foot">No known upper limit.</span>
-          <span className="stat-doodle" />
         </div>
         <div className="stat-card stat-lilac">
           <span className="stat-label">ATTITUDE</span>
           <strong>PREMIUM</strong>
           <span className="stat-foot">Free trial not available.</span>
-          <span className="stat-doodle" />
         </div>
       </div>
       <div className="roast-box">

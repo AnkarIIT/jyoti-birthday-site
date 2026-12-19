@@ -113,14 +113,6 @@
   font-size: 12px;
 }
 
-.stat-doodle {
-  position: absolute;
-  right: 20px;
-  top: 48px;
-  font-size: 36px;
-  color: #bd7992;
-  transform: rotate(12deg);
-}
 
 .roast-box {
   margin-top: 18px;
@@ -242,33 +234,6 @@
   border-radius: 12px;
 }
 
-.cake-sparkle {
-  position: absolute;
-  color: #ffd879;
-  animation: twinkle 1.6s infinite alternate ease-in-out;
-  pointer-events: none;
-}
-
-.sparkle-a {
-  top: 16px;
-  right: 22px;
-  font-size: 30px;
-}
-
-.sparkle-b {
-  bottom: 58px;
-  left: 14px;
-  font-size: 20px;
-  color: #ff9dbb;
-  animation-delay: 0.7s;
-}
-
-@keyframes twinkle {
-  to {
-    opacity: 0.3;
-    transform: scale(0.7) rotate(30deg);
-  }
-}
 
 .cake {
   position: relative;

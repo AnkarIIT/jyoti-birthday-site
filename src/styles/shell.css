@@ -87,7 +87,6 @@ button {
 }
 
 .classified,
-.eyebrow,
 .section-kicker,
 .mini-label,
 .stat-label,
@@ -106,8 +105,7 @@ footer,
   color: #6b5d64;
 }
 
-.classified i,
-.eyebrow-dot {
+.classified i {
   display: inline-block;
   width: 7px;
   height: 7px;

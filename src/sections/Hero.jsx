@@ -40,9 +40,8 @@ function Hero({ celebrate }) {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.15 }}
-            className="eyebrow"
           >
-            <span className="eyebrow-dot" /> AN OFFICIAL INVESTIGATION · EST. HER BIRTHDAY
+            AN OFFICIAL INVESTIGATION · EST. HER BIRTHDAY
           </motion.div>
           <motion.h1
             initial={{ y: 35, opacity: 0, rotate: -3 }}
