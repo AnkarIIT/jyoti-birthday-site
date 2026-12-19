@@ -25,59 +25,6 @@ function ChunkSkeleton() {
   return <div className="chunk-skeleton" aria-busy="true" />;
 }
 
-/** Section IDs and their labels for the topbar navigation. */
-const SECTIONS = [
-  { id: "top", label: "Hero" },
-  { id: "case-file", label: "Case File" },
-  { id: "sky-rise", label: "Sky Rise" },
-  { id: "cake", label: "Cake" },
-  { id: "game-zone", label: "Play Zone" },
-  { id: "height-comp", label: "Height" },
-  { id: "letter", label: "Letter" },
-  { id: "final", label: "Final" },
-];
-
-/** Which section the viewport is currently in — drives the active nav link. */
-function useActiveSection() {
-  const [activeId, setActiveId] = useState("top");
-  const observerRef = useRef(null);
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setActiveId(entry.target.id);
-            return;
-          }
-        }
-      },
-      { rootMargin: "-80px 0px -66% 0px" }
-    );
-    observerRef.current = observer;
-    for (const { id } of SECTIONS) {
-      const el = document.getElementById(id);
-      if (el) observer.observe(el);
-    }
-    return () => observer.disconnect();
-  }, []);
-
-  return activeId;
-}
-
-/** Adds .scrolled to the topbar once the page moves down, so the shadow appears. */
-function useTopbarShadow(topbarRef) {
-  useEffect(() => {
-    const onScroll = () => {
-      if (topbarRef.current) {
-        topbarRef.current.classList.toggle("scrolled", window.scrollY > 10);
-      }
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [topbarRef]);
-}
-
 /** Birthday countdown: "X days Y hours Z minutes until Jyoti's birthday!" */
 function BirthdayCountdown() {
   const [timeLeft, setTimeLeft] = useState(() => {
@@ -185,32 +132,16 @@ export default function App() {
     if (!nextMuted) playClick();
   };
 
-  const topbarRef = useRef(null);
-  useTopbarShadow(topbarRef);
-  const activeSection = useActiveSection();
-
   return (
     <div className="site-shell">
       <motion.div className="reading-progress" style={{ width: progress }} aria-hidden="true" />
       <Confetti active={confetti} />
 
-      {/* A banner landmark with section navigation. */}
-      <header className="topbar" ref={topbarRef}>
+      {/* Banner landmark */}
+      <header className="topbar">
         <a className="brand" href="#top">
           JYOTI<span>.EXE</span>
         </a>
-        <nav className="topbar-nav" aria-label="Case file sections">
-          {SECTIONS.map(({ id, label }) => (
-            <a
-              key={id}
-              href={`#${id}`}
-              className={activeSection === id ? "active" : ""}
-              aria-current={activeSection === id ? "location" : undefined}
-            >
-              {label}
-            </a>
-          ))}
-        </nav>
         <div className="nav-right">
           <span className="classified">
             <i /> CLASSIFIED BIRTHDAY FILE
