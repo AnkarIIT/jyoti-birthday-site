@@ -153,7 +153,7 @@ function HeightComparison({ heightCm = 150, onHeightChange }) {
         <div className="comparison-bars">
           <div className="comparison-row jyoti-row">
             <div className="comparison-name">
-              <span>Jyoti ✨</span>
+              <span>Jyoti</span>
               <small>{jyotiHeight} cm</small>
             </div>
             <div className="comparison-track">

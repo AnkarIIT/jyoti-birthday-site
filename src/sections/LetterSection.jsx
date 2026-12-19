@@ -192,7 +192,6 @@ export default function LetterSection() {
               transition: { duration: reducedMotion ? 0 : 0.4 },
             }}
           >
-            ♡
           </motion.span>
         </motion.button>
 

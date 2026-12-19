@@ -90,7 +90,7 @@ function HeightComparison({ heightCm: initialHeight = 150, onHeightChange }) {
           className="primary-btn small-btn"
           onClick={() => { setShowVerdict((v) => !v); }}
         >
-          {showVerdict ? "Hide Verdict" : "Show Verdict"} <span role="img" aria-hidden="true">✨</span>
+          {showVerdict ? "Hide Verdict" : "Show Verdict"}
         </button>
       </div>
 

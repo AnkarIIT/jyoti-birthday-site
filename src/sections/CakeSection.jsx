@@ -54,8 +54,8 @@ function CakeSection({ celebrate }) {
           onClick={handleToggleCake}
           aria-label={cakeLit ? "Blow out the candles" : "Relight the candles"}
         >
-          <span className="cake-sparkle sparkle-a">✦</span>
-          <span className="cake-sparkle sparkle-b">✧</span>
+          <span className="cake-sparkle sparkle-a" />
+          <span className="cake-sparkle sparkle-b" />
           <span className={`cake${cakeLit ? "" : " blown"}`}>
             <span className="cake-glow" />
             <span className="cake-candles">
@@ -89,7 +89,7 @@ function CakeSection({ celebrate }) {
             <span className="cake-plate" />
           </span>
           <span className="cake-hint">
-            {cakeLit ? "TAP THE CAKE TO BLOW" : "WISH ACCEPTED ✨ (TAP TO RELIGHT)"}
+            {cakeLit ? "TAP THE CAKE TO BLOW" : "WISH ACCEPTED (TAP TO RELIGHT)"}
           </span>
         </button>
       </div>

@@ -55,7 +55,7 @@ function FinalSection({ celebrate, skyRiseResult, jumpResult, heightCm }) {
         viewport={{ once: true }}
       >
         <div className="final-stars" aria-hidden="true">
-          {"✦　♡　✧"}
+          {"*　*　*"}
         </div>
         <span className="mini-label">END OF REPORT · BEGINNING OF ANOTHER YEAR</span>
         <h2>

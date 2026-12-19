@@ -47,13 +47,13 @@ export default function CaseFile() {
           <span className="stat-label">DRAMA LEVEL</span>
           <strong>∞ / 10</strong>
           <span className="stat-foot">No known upper limit.</span>
-          <span className="stat-doodle">✳</span>
+          <span className="stat-doodle" />
         </div>
         <div className="stat-card stat-lilac">
           <span className="stat-label">ATTITUDE</span>
           <strong>PREMIUM</strong>
           <span className="stat-foot">Free trial not available.</span>
-          <span className="stat-doodle">♡</span>
+          <span className="stat-doodle" />
         </div>
       </div>
       <div className="roast-box">
@@ -62,7 +62,7 @@ export default function CaseFile() {
           <span>{caseNumber(roastCount)}</span>
         </div>
         <div className="roast-content">
-          <div className="roast-emoji">🧍🏻‍♀️</div>
+          <div className="roast-emoji" />
           <AnimatePresence mode="wait">
             <motion.p
               key={roastCount}

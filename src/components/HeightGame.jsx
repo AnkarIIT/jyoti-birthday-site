@@ -390,7 +390,7 @@ function HeightGame({ onComplete }) {
       >
         {/* Top shelf goal */}
         <div className="height-top-shelf">
-          <span>TOP SHELF (+150 BONUS) 🏆</span>
+          <span>TOP SHELF (+150 BONUS)</span>
         </div>
 
         {/* Platform / floor */}
@@ -418,7 +418,7 @@ function HeightGame({ onComplete }) {
           style={{ left: `${posX}%`, bottom: `${posY}%` }}
         >
           <div className="jyoti-silhouette">
-            <div className="jyoti-hair">✦</div>
+            <div className="jyoti-hair" />
           </div>
         </div>
       </div>

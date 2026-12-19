@@ -169,8 +169,8 @@ export default function App() {
           <div className="ticker-track">
             {Array.from({ length: 4 }).map((_, i) => (
               <span key={i}>
-                HAPPY BIRTHDAY JYOTI ✳ CERTIFIED DRAMA QUEEN ✳ SMALL PACKAGE, BIG PROBLEMS ✳ WE LOVE
-                YOU ANYWAY ✳
+                HAPPY BIRTHDAY JYOTI · CERTIFIED DRAMA QUEEN · SMALL PACKAGE, BIG PROBLEMS · WE LOVE
+                YOU ANYWAY ·
               </span>
             ))}
           </div>

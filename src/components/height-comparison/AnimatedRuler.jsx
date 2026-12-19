@@ -280,9 +280,6 @@ function AnimatedRuler({
         ctx.setLineDash([]);
 
         // Object icon
-        ctx.font = "16px sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText(obj.emoji || "●", x, rulerY - 42);
 
         // Unlock indicator
         if (isUnlocked) {

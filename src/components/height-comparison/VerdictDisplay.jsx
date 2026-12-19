@@ -118,7 +118,7 @@ function VerdictDisplay({
     // Decorative elements
     ctx.fillStyle = "#ff6f9e";
     ctx.font = "40px sans-serif";
-    ctx.fillText("✦  ♡  ✧", width / 2, 340);
+    ctx.fillText("*  *  *", width / 2, 340);
 
     // Footer
     ctx.font = "500 12px 'DM Mono', monospace";

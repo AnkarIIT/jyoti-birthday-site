@@ -132,7 +132,6 @@ function ComparisonCard({
     >
       <div className="card-header" onClick={handleToggle}>
         <div className="card-main">
-          <span className="card-emoji" aria-hidden="true">{obj.emoji}</span>
           <div className="card-title-row">
             <strong>{obj.name}</strong>
             <small>{obj.heightCm} cm</small>

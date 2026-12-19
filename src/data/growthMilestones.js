@@ -4,13 +4,13 @@
  */
 
 export const GROWTH_MILESTONES = [
-  { height: 50, age: "birth", emoji: "👶", label: "Born pocket-sized", highlight: false },
-  { height: 75, age: "1 yr", emoji: "🧸", label: "First steps", highlight: false },
-  { height: 100, age: "3 yrs", emoji: "🏃", label: "Preschooler", highlight: false },
-  { height: 130, age: "8 yrs", emoji: "🎒", label: "School days", highlight: false },
-  { height: 150, age: "TODAY", emoji: "👠", label: "Current height!", highlight: true },
-  { height: 162, age: "Heels", emoji: "👠", label: "Heels mode", highlight: false },
-  { height: 185, age: "Dream", emoji: "🏆", label: "Top shelf reach", highlight: false },
+  { height: 50, age: "birth", label: "Born pocket-sized", highlight: false },
+  { height: 75, age: "1 yr", label: "First steps", highlight: false },
+  { height: 100, age: "3 yrs", label: "Preschooler", highlight: false },
+  { height: 130, age: "8 yrs", label: "School days", highlight: false },
+  { height: 150, age: "TODAY", label: "Current height!", highlight: true },
+  { height: 162, age: "Heels", label: "Heels mode", highlight: false },
+  { height: 185, age: "Dream", label: "Top shelf reach", highlight: false },
 ];
 
 /** Returns the milestone closest to a given height. */

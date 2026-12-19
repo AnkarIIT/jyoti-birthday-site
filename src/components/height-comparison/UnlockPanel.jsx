@@ -118,7 +118,6 @@ function UnlockPanel({
               }}
             >
               <div className="combo-header">
-                <span className="combo-emoji" aria-hidden="true">{combo.emoji}</span>
                 <div>
                   <strong>{combo.name}</strong>
                   <small>{combo.progress} / {combo.total} objects</small>
@@ -140,7 +139,7 @@ function UnlockPanel({
                   <div className="combo-objects">
                     {combo.objects.map((obj) => (
                       <span key={obj.name} className={`combo-obj ${unlockedNames.includes(obj.name) ? "unlocked" : ""}`}>
-                        {obj.emoji} {obj.name}
+                        {obj.name}
                       </span>
                     ))}
                   </div>
@@ -168,7 +167,6 @@ function UnlockPanel({
         <div className="notes-grid">
           {(showAll ? unlockedObjects : unlockedObjects.slice(0, 3)).map((obj) => (
             <article key={obj.name} className="note-card" onClick={() => handleNoteClick(obj.name)} tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleNoteClick(obj.name); } }}>
-              <span className="note-emoji" aria-hidden="true">{obj.emoji}</span>
               <div className="note-content">
                 <div className="note-title-row">
                   <strong>{obj.name}</strong>

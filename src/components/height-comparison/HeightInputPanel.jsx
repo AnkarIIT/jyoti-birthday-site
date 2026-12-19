@@ -124,7 +124,7 @@ function HeightInputPanel({
       <div className="panel-header">
         <h4>SET JYOTI'S HEIGHT</h4>
         <div className="preview-avatar" style={{ transform: `scale(${previewScale})` }} aria-hidden="true">
-          <span className="avatar-emoji">🎀</span>
+          <span className="avatar-emoji" />
           <span className="avatar-height">{heightCm}cm</span>
         </div>
       </div>

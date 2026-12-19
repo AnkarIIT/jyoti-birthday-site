@@ -228,7 +228,6 @@ function GrowthTimeline({
                 aria-current={isCurrent ? "step" : undefined}
                 tabIndex={isCurrent ? 0 : -1}
               >
-                <span className="milestone-emoji">{milestone.emoji}</span>
                 <span className="milestone-height">{milestone.height}cm</span>
                 <span className="milestone-age">{milestone.age}</span>
                 {isReached && <span className="milestone-check">✓</span>}
@@ -266,7 +265,6 @@ function GrowthTimeline({
 
       {/* Current milestone highlight */}
       <div className="current-milestone" aria-live="polite">
-        <span className="milestone-emoji-large">{currentMilestone.emoji}</span>
         <div>
           <strong>{currentMilestone.label}</strong>
           <span>{currentMilestone.height}cm at {currentMilestone.age}</span>

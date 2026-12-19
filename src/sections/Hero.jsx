@@ -88,7 +88,7 @@ function Hero({ celebrate }) {
               className="portrait-photo"
             />
             <div className="portrait-caption">
-              THE SUSPECT <span>♡</span>
+              THE SUSPECT
             </div>
           </div>
           <div className="art-sticker sticker-bottom">
@@ -101,14 +101,12 @@ function Hero({ celebrate }) {
             animate={{ rotate: 360 }}
             transition={{ duration: 28, repeat: Infinity, ease: "linear" }}
           >
-            ✳
           </motion.div>
           <motion.div
             className="orbit orbit-two"
             animate={{ y: [0, -12, 0], rotate: [0, 12, 0] }}
             transition={{ duration: 4, repeat: Infinity }}
           >
-            ♡
           </motion.div>
         </motion.div>
       </div>

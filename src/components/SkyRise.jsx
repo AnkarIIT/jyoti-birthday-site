@@ -281,10 +281,10 @@ function SkyRise({ onGameEnd }) {
   };
 
   const finalMessage = () => {
-    if (score >= 500) return "CERTIFIED GIANT OF THE SKY! 🏆";
-    if (score >= 300) return "PHENOMENAL POP-ABILITY! ⭐";
-    if (score >= 150) return "RISING STAR OF THE SKY! 🌟";
-    return "EVERY GIANT STARTS WITH ONE POP! ♡";
+    if (score >= 500) return "CERTIFIED GIANT OF THE SKY!";
+    if (score >= 300) return "PHENOMENAL POP-ABILITY!";
+    if (score >= 150) return "RISING STAR OF THE SKY!";
+    return "EVERY GIANT STARTS WITH ONE POP!";
   };
 
   return (
@@ -346,7 +346,6 @@ function SkyRise({ onGameEnd }) {
               className={`hga-pop hga-pop-${p.type}`}
               style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%` }}
             >
-              💥
             </div>
           ))}
 
@@ -357,7 +356,7 @@ function SkyRise({ onGameEnd }) {
               onClick={startGame}
               aria-label="Start Sky Rise game"
             >
-              <span className="hga-big-emoji">🎈</span>
+              <span className="hga-big-emoji" />
               <strong>SKY RISE!</strong>
               <span className="hga-tagline">
                 Tap the balloons before they escape the stratosphere.
