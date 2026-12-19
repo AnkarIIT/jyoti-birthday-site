@@ -116,25 +116,49 @@
   position: relative;
   grid-column: 1 / -1;
   background: #fffaf7;
-  padding: 35px 40px;
+  padding: 40px 48px 56px;
   color: #55414a;
   max-width: 700px;
   margin: 0 auto;
   box-shadow: 0 20px 50px #9b52651c;
+  border: 1px solid #f3e5e9;
+  border-radius: 16px;
+  position: relative;
+  overflow: hidden;
+}
+
+.letter-message .letter-paper-page {
+  font-family: var(--serif);
+  font-size: 17px;
+  line-height: 1.9;
+  color: #4a3a42;
+  background: linear-gradient(180deg, #fffaf7 0%, #fff9f3 100%);
+  border-left: 4px solid var(--pink);
+}
+
+.letter-message .mini-label {
+  display: block;
+  font: 500 11px var(--mono);
+  letter-spacing: 1.5px;
+  color: #d86e94;
+  margin-bottom: 16px;
+  text-transform: uppercase;
 }
 
 .letter-message h3 {
-  font: italic 27px var(--serif);
+  font: italic 700 28px var(--serif);
   color: #d86e94;
+  margin: 0 0 24px;
 }
 
 .letter-message p {
-  line-height: 1.8;
-  font-size: 14px;
+  margin: 0 0 18px;
+  line-height: 1.9;
+  font-size: 17px;
+  color: #4a3a42;
 }
 
 .letter-message strong {
-  font-size: 13px;
   color: #b45e7e;
 }
 
@@ -154,10 +178,10 @@
 
 /* ── Letter Reveal Animations ─────────────────────────────── */
 .letter-para {
-  margin: 14px 0;
-  line-height: 1.8;
-  font-size: 14px;
-  color: #55414a;
+  margin: 0 0 18px;
+  line-height: 1.9;
+  font-size: 17px;
+  color: #4a3a42;
 }
 
 .typewriter-cursor {

@@ -153,6 +153,7 @@ export default function LetterSection() {
           <p>{LETTER.intro}</p>
         </div>
 
+        {/* Envelope — real <button>, Enter/Space open it */}
         <motion.button
           type="button"
           className={`envelope ${isOpen ? "opened" : ""} ${sealPopped ? "seal-popped" : ""}`}
@@ -195,10 +196,11 @@ export default function LetterSection() {
           </motion.span>
         </motion.button>
 
+        {/* Message panel — looks like letter paper */}
         <AnimatePresence>
           {revealed && (
             <motion.div
-              className="letter-message"
+              className="letter-message letter-paper-page"
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 30 }}
