@@ -274,7 +274,10 @@ function SkyRise({ onGameEnd }) {
           </div>
         </div>
 
-        <div className="hga-arena" role="application" aria-label="Sky Rise balloon pop game">
+        {/* role="group", not "application": the balloons are real buttons, so
+            screen reader users reach them by tabbing and activating them. An
+            application role would swallow their reading keys for no benefit. */}
+        <div className="hga-arena" role="group" aria-label="Sky Rise balloon pop game">
           <div className="hga-cloud hga-cloud-1">☁</div>
           <div className="hga-cloud hga-cloud-2">☁</div>
           <div className="hga-cloud hga-cloud-3">☁</div>
@@ -290,6 +293,7 @@ function SkyRise({ onGameEnd }) {
                   transform: `translate(-50%, -50%) scale(${1 + Math.sin(b.wobble) * 0.06}) rotate(${Math.sin(b.wobble * 0.7) * 8}deg)`,
                 }}
                 onClick={(e) => popBalloon(b, e)}
+                type="button"
                 aria-label={`${b.points} point balloon`}
               >
                 <span className="hga-knot" />
@@ -309,6 +313,7 @@ function SkyRise({ onGameEnd }) {
 
           {phase === "ready" && (
             <button
+              type="button"
               className="hga-overlay hga-ready"
               onClick={startGame}
               aria-label="Start Sky Rise game"
@@ -330,7 +335,9 @@ function SkyRise({ onGameEnd }) {
           )}
 
           {phase === "done" && (
-            <div className="hga-overlay hga-done">
+            // role="status" is an implicit polite live region: the final
+            // score is announced without the HUD needing to shout every point.
+            <div className="hga-overlay hga-done" role="status">
               <Trophy size={44} />
               <strong>{finalMessage()}</strong>
               <div className="hga-final-stats">
@@ -343,7 +350,7 @@ function SkyRise({ onGameEnd }) {
                   <Crown size={16} /> NEW HIGH SCORE!
                 </div>
               )}
-              <button className="hga-again-btn" onClick={startGame}>
+              <button type="button" className="hga-again-btn" onClick={startGame}>
                 PLAY AGAIN ⟳
               </button>
             </div>

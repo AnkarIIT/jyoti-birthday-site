@@ -98,6 +98,8 @@ function HeightComparison({ heightCm = 150, onHeightChange }) {
       <div className="height-input-row">
         <input
           type="number"
+          inputMode="numeric"
+          enterKeyHint="done"
           min={MIN_HEIGHT}
           max={MAX_HEIGHT}
           value={draft}

@@ -91,10 +91,13 @@ export default function App() {
 
   return (
     <div className="site-shell">
-      <motion.div className="reading-progress" style={{ width: progress }} />
+      <motion.div className="reading-progress" style={{ width: progress }} aria-hidden="true" />
       <Confetti active={confetti} />
 
-      <nav className="topbar">
+      {/* A banner landmark, not a navigation landmark: the only link in here
+          is the brand anchor, so a nav role would advertise a menu that does
+          not exist. */}
+      <header className="topbar">
         <a className="brand" href="#top">
           JYOTI<span>.EXE</span>
         </a>
@@ -112,12 +115,15 @@ export default function App() {
             {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
           </button>
         </div>
-      </nav>
+      </header>
 
       <main>
         <Hero celebrate={celebrate} />
 
-        <section className="ticker" aria-label="Birthday ticker">
+        {/* Decorative marquee: the same line four times over, and the page
+            already opens with "HAPPY BIRTHDAY, JYOTI." — hidden from AT so it
+            is not read out four times. */}
+        <section className="ticker" aria-hidden="true">
           <div className="ticker-track">
             {Array.from({ length: 4 }).map((_, i) => (
               <span key={i}>

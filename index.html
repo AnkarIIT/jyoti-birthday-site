@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#fff1f5" />
     <meta
       name="description"
@@ -33,6 +33,23 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <div
+        style="
+          font-family: ui-sans-serif, system-ui, sans-serif;
+          background: #fff1f5;
+          color: #2a2028;
+          padding: 40px 8vw;
+          text-align: center;
+        "
+      >
+        <h1 style="font-size: 22px">Jyoti.exe needs JavaScript</h1>
+        <p style="font-size: 14px; line-height: 1.6">
+          The case file, the games and the certificate are all interactive. Turn JavaScript on and
+          reload to get back to the investigation.
+        </p>
+      </div>
+    </noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

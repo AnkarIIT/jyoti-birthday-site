@@ -36,10 +36,7 @@ test("certificate and UI verdict never disagree at any height", () => {
       typeof onCertificate === "string" && onCertificate.length > 0,
       `certificate text missing at ${cm}cm`
     );
-    assert.ok(
-      typeof onScreen === "string" && onScreen.length > 0,
-      `UI verdict missing at ${cm}cm`
-    );
+    assert.ok(typeof onScreen === "string" && onScreen.length > 0, `UI verdict missing at ${cm}cm`);
   }
   // Same tier cut-offs: crossing 200 flips BOTH strings together.
   assert.equal(getClassification(199) === getClassification(200), false);

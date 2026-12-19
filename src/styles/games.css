@@ -105,6 +105,9 @@
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
+  /* Swipes inside the arena must not chain to the page — pull-to-refresh in
+     the middle of a round ends it in most mobile browsers. */
+  overscroll-behavior: contain;
 }
 
 .hga-cloud {
@@ -399,6 +402,7 @@
   border-radius: 20px;
   overflow: hidden;
   touch-action: none;
+  overscroll-behavior: contain;
 }
 
 .height-top-shelf {

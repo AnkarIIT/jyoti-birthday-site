@@ -330,7 +330,7 @@ function HeightGame({ onComplete }) {
 
   if (gameOver) {
     return (
-      <div className="height-game-over">
+      <div className="height-game-over" role="status">
         <div className="over-score">
           <Star size={44} className="height-icon-accent" />
           <strong>{score >= 500 ? "Top Shelf Conquered!" : "Height Achieved!"}</strong>
@@ -347,7 +347,7 @@ function HeightGame({ onComplete }) {
             <span>Best Stars: {highStars}/8</span>
           </div>
         </div>
-        <button className="primary-btn" onClick={startRound}>
+        <button type="button" className="primary-btn" onClick={startRound}>
           Play Again <Sparkles size={16} />
         </button>
       </div>
@@ -357,18 +357,21 @@ function HeightGame({ onComplete }) {
   if (!isPlaying) {
     return (
       <button type="button" className="height-game-start" onClick={startRound}>
-        <div className="game-instruct">
+        {/* A <button> may only contain phrasing content, so these are spans.
+            They are flex items of the button, which blockifies them — the
+            layout is identical to the divs they replaced. */}
+        <span className="game-instruct">
           <Trophy size={36} className="height-icon-accent" />
           <strong>Reach the Top Shelf!</strong>
           Hold the launch button (or Space) to charge your jump, slide/move to aim, and release to
           collect golden stars!
           {highScore > 0 && (
-            <div className="height-best-line">
+            <span className="height-best-line">
               <span>Best: {highScore} pts</span>
               <span>Best Stars: {highStars}/8</span>
-            </div>
+            </span>
           )}
-        </div>
+        </span>
         <span className="primary-btn">
           Start Jump Challenge <Sparkles size={16} />
         </span>
@@ -420,8 +423,9 @@ function HeightGame({ onComplete }) {
         </div>
       </div>
 
-      {/* Control hint & Score */}
-      <div className="height-game-hint">
+      {/* Control hint & Score — polite announcements only when the state
+          actually changes (charging / soaring), not on every point. */}
+      <div className="height-game-hint" role="status">
         {isCharging
           ? "Keep holding... release to jump!"
           : isJumping
