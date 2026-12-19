@@ -74,7 +74,7 @@ test("the letter message types out with typewriter effect", async ({ page }) => 
   await page.locator(".envelope").click();
   // Wait for the typewriter to finish all paragraphs (~420 chars at 35ms + pauses)
   await expect.poll(() => page.locator(".letter-message").textContent(), { timeout: 30000 }).toContain(
-    "With lots of love, and slightly less respect for your height. ♡"
+    "With lots of love, and slightly less respect for your height."
   );
   const message = page.locator(".letter-message");
   await expect(message).toContainText("Dear Jyoti");

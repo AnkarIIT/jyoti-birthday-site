@@ -221,9 +221,6 @@ export default function LetterSection() {
                 speed={reducedMotion ? 1 : 35}
                 pauseBetween={reducedMotion ? 0 : 700}
               />
-              <div className="letter-signoff-hint" aria-hidden="true">
-                {revealed && <span role="img" aria-label="sealed with a kiss">♡</span>}
-              </div>
             </motion.div>
           )}
         </AnimatePresence>

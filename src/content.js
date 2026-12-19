@@ -24,5 +24,5 @@ export const LETTER = {
     "I make fun of your height and your dramatic personality, but honestly, life would be a lot less entertaining without you. Thank you for being exactly the kind of person you are — chaotic, memorable, and genuinely special.",
     "I hope this year brings you ridiculous amounts of happiness, new memories, and absolutely no need to reach the top shelf. Happy birthday. Stay the same (maybe grow a little, if possible).",
   ],
-  signoff: "With lots of love, and slightly less respect for your height. ♡",
+  signoff: "With lots of love, and slightly less respect for your height.",
 };
