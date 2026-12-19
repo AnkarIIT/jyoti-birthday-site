@@ -1,223 +1,338 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Star, Sparkles, Target, Zap, Trophy } from "lucide-react";
-import { playBoing, playPop, playChime } from "../utils/sound";
-import { loadNumber, saveNumber } from "../utils/storage";
+import { Star, Sparkles, Zap, Trophy, Crown } from "lucide-react";
+import { playBoing, playPop, playChime, playClick } from "../utils/sound";
+import { loadNumber, saveNumber, SCORE_KEYS } from "../utils/storage";
+import { FLOOR_PCT, TOP_SHELF_PCT, jumpPeakPct } from "../utils/scoring";
 
 /**
- * "Reach the Top Shelf" physics-based jump game
- * Click/hold to charge power, release to jump and collect stars
+ * "Reach the Top Shelf" physics-based jump game.
+ * Hold button (or Space) to charge jump power, aim horizontally with pointer or arrow keys,
+ * and release to leap toward the stars and the Top Shelf!
  */
-const HS_KEY = "jyoti-jump-highscore";
-const STARS_KEY = "jyoti-jump-highstars";
+const HS_KEY = SCORE_KEYS.jumpScore;
+const STARS_KEY = SCORE_KEYS.jumpStars;
+
+function createStars() {
+  const starCount = 8;
+  return Array.from({ length: starCount }, (_, i) => {
+    const progress = i / (starCount - 1);
+    return {
+      id: i,
+      // Arrange in a reachable zigzag column so both single-tap and aimed jumps feel fun
+      x: 50 + Math.sin(i * 1.45) * 24,
+      y: 22 + progress * 60,
+      collected: false,
+    };
+  });
+}
 
 function HeightGame({ onComplete }) {
   const [reducedMotion, setReducedMotion] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isCharging, setIsCharging] = useState(false);
+  const [isJumping, setIsJumping] = useState(false);
   const [power, setPower] = useState(0);
-  const [position, setPosition] = useState(0);
+  const [posX, setPosX] = useState(50);
+  const [posY, setPosY] = useState(FLOOR_PCT);
   const [stars, setStars] = useState([]);
   const [score, setScore] = useState(0);
   const [collected, setCollected] = useState(0);
   const [gameOver, setGameOver] = useState(false);
+  const [isNewBest, setIsNewBest] = useState(false);
   const [highScore, setHighScore] = useState(() => loadNumber(HS_KEY));
   const [highStars, setHighStars] = useState(() => loadNumber(STARS_KEY));
 
-  const lastMouseY = useRef(0);
+  const arenaRef = useRef(null);
   const onCompleteRef = useRef(onComplete);
+  const powerRef = useRef(0);
+  const posXRef = useRef(50);
   const scoreRef = useRef(0);
   const collectedRef = useRef(0);
+  const starsRef = useRef([]);
+  const highScoreRef = useRef(highScore);
+  const highStarsRef = useRef(highStars);
+  const chargeRafRef = useRef(null);
+  const jumpRafRef = useRef(null);
+  const lastDragYRef = useRef(0);
+  const chargingRef = useRef(false);
+  const jumpingRef = useRef(false);
 
-  // Keep refs in sync
-  useEffect(() => { onCompleteRef.current = onComplete; }, [onComplete]);
-  useEffect(() => { scoreRef.current = score; }, [score]);
-  useEffect(() => { collectedRef.current = collected; }, [collected]);
-
-  // Reduced motion preference
   useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     setReducedMotion(mq.matches);
     const listener = (e) => setReducedMotion(e.matches);
-    mq.addEventListener('change', listener);
-    return () => mq.removeEventListener('change', listener);
+    mq.addEventListener("change", listener);
+    return () => mq.removeEventListener("change", listener);
   }, []);
 
-  // Initialize stars when game starts
+  // Cancel active RAFs on unmount
   useEffect(() => {
-    if (!isPlaying) return;
-    const starCount = 8;
-    const starsArray = Array.from({ length: starCount }, (_, i) => ({
-      id: i,
-      x: (i / starCount) * 90 + 5,
-      y: 30 + Math.random() * 45,
-      collected: false,
-    }));
-    setStars(starsArray);
-  }, [isPlaying]);
+    return () => {
+      cancelAnimationFrame(chargeRafRef.current);
+      cancelAnimationFrame(jumpRafRef.current);
+    };
+  }, []);
 
-  // Charge power on mouse/touch down
-  const handleMouseDown = (e) => {
-    if (gameOver) return;
-    setIsCharging(true);
+  const startRound = () => {
+    playClick();
+    cancelAnimationFrame(chargeRafRef.current);
+    cancelAnimationFrame(jumpRafRef.current);
+    chargingRef.current = false;
+    jumpingRef.current = false;
+    powerRef.current = 0;
+    posXRef.current = 50;
+    scoreRef.current = 0;
+    collectedRef.current = 0;
     setPower(0);
-    const y = e.clientY ?? e.touches?.[0]?.clientY ?? 0;
-    lastMouseY.current = y;
-  };
-
-  // Update power based on vertical mouse movement
-  const handleMouseMove = (e) => {
-    if (!isCharging || gameOver) return;
-    const y = e.clientY ?? e.touches?.[0]?.clientY ?? 0;
-    const delta = lastMouseY.current - y; // up = positive = more power
-    lastMouseY.current = y;
-    setPower(prev => Math.max(0, Math.min(100, prev + delta / 3)));
-  };
-
-  // Release to launch jump
-  const handleMouseUp = () => {
-    if (!isCharging || gameOver) return;
+    setPosX(50);
+    setPosY(FLOOR_PCT);
+    setScore(0);
+    setCollected(0);
+    const freshStars = createStars();
+    starsRef.current = freshStars;
+    setStars(freshStars);
     setIsCharging(false);
-    playBoing();
+    setIsJumping(false);
+    setGameOver(false);
+    setIsNewBest(false);
+    setIsPlaying(true);
+  };
 
-    const launchPower = power / 100;
-    const maxHeight = 120 + launchPower * 400;
-    const duration = 1200 - launchPower * 600;
+  const collectStarsAt = (xPct, yPct) => {
+    let gained = 0;
+    const updated = starsRef.current.map((star) => {
+      if (star.collected) return star;
+      const dx = Math.abs(xPct - star.x);
+      const dy = Math.abs(yPct - star.y);
+      if (dx <= 13 && dy <= 11) {
+        gained += 1;
+        return { ...star, collected: true };
+      }
+      return star;
+    });
+    if (gained === 0) return;
 
-    setPower(0);
-    setPosition(0);
+    starsRef.current = updated;
+    setStars(updated);
+    collectedRef.current += gained;
+    scoreRef.current += gained * 100;
+    setCollected(collectedRef.current);
+    setScore(scoreRef.current);
+    playPop(1 + Math.random() * 0.35);
+  };
 
-    if (reducedMotion) {
-      // Instant land, still collect stars along the peak
-      setPosition(maxHeight);
-      collectStarsAt(maxHeight);
-      finishJump();
-      return;
+  const finishJump = (reachedTopShelf) => {
+    jumpingRef.current = false;
+    setIsJumping(false);
+
+    let finalScore = scoreRef.current;
+    if (reachedTopShelf) {
+      finalScore += 150;
+      scoreRef.current = finalScore;
+      setScore(finalScore);
     }
 
-    const startTime = Date.now();
-    const animate = () => {
-      const elapsed = Date.now() - startTime;
-      const progress = Math.min(elapsed / duration, 1);
-      const easeOutCubic = 1 - Math.pow(1 - progress, 3);
-      const currentY = maxHeight * easeOutCubic;
-      setPosition(currentY);
-      collectStarsAt(currentY);
-
-      if (progress < 1) {
-        requestAnimationFrame(animate);
-      } else {
-        // Fall back down quickly
-        const fallStart = Date.now();
-        const fallDuration = 300;
-        const fallAnimate = () => {
-          const fallElapsed = Date.now() - fallStart;
-          const fallProgress = Math.min(fallElapsed / fallDuration, 1);
-          const fallEase = fallProgress * fallProgress;
-          setPosition(maxHeight * (1 - fallEase));
-          if (fallProgress < 1) {
-            requestAnimationFrame(fallAnimate);
-          } else {
-            setPosition(0);
-            finishJump();
-          }
-        };
-        requestAnimationFrame(fallAnimate);
-      }
-    };
-    requestAnimationFrame(animate);
-  };
-
-  // Collect stars near a given height
-  const collectStarsAt = (height) => {
-    setStars(prevStars => {
-      let newCollected = 0;
-      let newScore = 0;
-      const updated = prevStars.map(star => {
-        if (star.collected) return star;
-        if (Math.abs(height - star.y * 5) < 25) {
-          newCollected += 1;
-          newScore += 100;
-          return { ...star, collected: true };
-        }
-        return star;
-      });
-      if (newCollected > 0) {
-        setCollected(c => c + newCollected);
-        setScore(s => s + newScore);
-        playPop(1 + Math.random() * 0.4);
-      }
-      return updated;
-    });
-  };
-
-  const finishJump = () => {
+    const finalCollected = collectedRef.current;
     setIsPlaying(false);
     setGameOver(true);
     playChime();
-    // Persist high score
-    setHighScore((prevBest) => {
-      const better = Math.max(prevBest, scoreRef.current);
-      saveNumber(HS_KEY, better);
-      return better;
-    });
-    setHighStars((prevBest) => {
-      const better = Math.max(prevBest, collectedRef.current);
-      saveNumber(STARS_KEY, better);
-      return better;
-    });
-    setTimeout(() => {
-      setGameOver(false);
-      onCompleteRef.current?.(scoreRef.current, collectedRef.current);
-    }, 500);
+
+    const prevBest = highScoreRef.current;
+    const best = Math.max(prevBest, finalScore);
+    highScoreRef.current = best;
+    setHighScore(best);
+    setIsNewBest(finalScore > 0 && finalScore > prevBest);
+    saveNumber(HS_KEY, best);
+
+    const bestStars = Math.max(highStarsRef.current, finalCollected);
+    highStarsRef.current = bestStars;
+    setHighStars(bestStars);
+    saveNumber(STARS_KEY, bestStars);
+
+    onCompleteRef.current?.(finalScore, finalCollected);
   };
 
-  // Keyboard support
+  const beginCharge = (clientY = 0) => {
+    if (!isPlaying || gameOver || jumpingRef.current || chargingRef.current) return;
+    chargingRef.current = true;
+    setIsCharging(true);
+    powerRef.current = 12;
+    setPower(12);
+    lastDragYRef.current = clientY;
+
+    let last = performance.now();
+    const tickCharge = (now) => {
+      if (!chargingRef.current) return;
+      const dt = Math.min((now - last) / 1000, 0.05);
+      last = now;
+      const next = Math.min(100, powerRef.current + dt * 88);
+      powerRef.current = next;
+      setPower(next);
+      chargeRafRef.current = requestAnimationFrame(tickCharge);
+    };
+    chargeRafRef.current = requestAnimationFrame(tickCharge);
+  };
+
+  const releaseJump = () => {
+    if (!chargingRef.current || gameOver || jumpingRef.current) return;
+    chargingRef.current = false;
+    cancelAnimationFrame(chargeRafRef.current);
+    setIsCharging(false);
+
+    const launchPower = Math.max(0.12, powerRef.current / 100);
+    const peakPct = jumpPeakPct(powerRef.current);
+    const reachedTopShelf = peakPct >= TOP_SHELF_PCT;
+    powerRef.current = 0;
+    setPower(0);
+    playBoing();
+
+    if (reducedMotion) {
+      for (let step = FLOOR_PCT; step <= peakPct; step += 8) {
+        collectStarsAt(posXRef.current, step);
+      }
+      setPosY(peakPct);
+      finishJump(reachedTopShelf);
+      return;
+    }
+
+    jumpingRef.current = true;
+    setIsJumping(true);
+    const upDuration = 520 + launchPower * 420;
+    const downDuration = 380;
+    const startTime = performance.now();
+
+    const animateUp = (now) => {
+      const progress = Math.min((now - startTime) / upDuration, 1);
+      const easeOut = 1 - Math.pow(1 - progress, 3);
+      const currentY = FLOOR_PCT + (peakPct - FLOOR_PCT) * easeOut;
+      setPosY(currentY);
+      collectStarsAt(posXRef.current, currentY);
+
+      if (progress < 1) {
+        jumpRafRef.current = requestAnimationFrame(animateUp);
+      } else {
+        const fallStart = performance.now();
+        const animateDown = (fallNow) => {
+          const fallProgress = Math.min((fallNow - fallStart) / downDuration, 1);
+          const fallEase = fallProgress * fallProgress;
+          const fallY = peakPct - (peakPct - FLOOR_PCT) * fallEase;
+          setPosY(fallY);
+          collectStarsAt(posXRef.current, fallY);
+
+          if (fallProgress < 1) {
+            jumpRafRef.current = requestAnimationFrame(animateDown);
+          } else {
+            setPosY(FLOOR_PCT);
+            finishJump(reachedTopShelf);
+          }
+        };
+        jumpRafRef.current = requestAnimationFrame(animateDown);
+      }
+    };
+    jumpRafRef.current = requestAnimationFrame(animateUp);
+  };
+
+  const handlePointerMove = (e) => {
+    if (arenaRef.current) {
+      const rect = arenaRef.current.getBoundingClientRect();
+      const relX = ((e.clientX - rect.left) / rect.width) * 100;
+      const clampedX = Math.max(12, Math.min(88, relX));
+      posXRef.current = clampedX;
+      setPosX(clampedX);
+    }
+
+    if (chargingRef.current) {
+      const deltaY = lastDragYRef.current - e.clientY;
+      lastDragYRef.current = e.clientY;
+      if (deltaY > 0) {
+        const boosted = Math.min(100, powerRef.current + deltaY / 3);
+        powerRef.current = boosted;
+        setPower(boosted);
+      }
+    }
+  };
+
+  // Aim + release on window: the charge button captures the pointer on touch,
+  // so listens here rather than on the arena.
   useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.code === 'Space' || e.code === 'Enter') {
-        e.preventDefault();
-        if (!isCharging && !gameOver) {
-          setIsCharging(true);
-          setPower(0);
-        }
-      }
+    if (!isPlaying || gameOver) return;
+    const onPointerUp = () => {
+      if (chargingRef.current) releaseJump();
     };
-    const handleKeyUp = (e) => {
-      if ((e.code === 'Space' || e.code === 'Enter') && isCharging && !gameOver) {
-        handleMouseUp();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isCharging, gameOver, power]);
+  }, [isPlaying, gameOver, reducedMotion]);
 
-  if (gameOver && score > 0) {
-    const isNewBest = score >= highScore;
+  // Keyboard controls while actively playing
+  useEffect(() => {
+    if (!isPlaying || gameOver) return;
+
+    const handleKeyDown = (e) => {
+      if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+      if (e.code === "ArrowLeft" || e.code === "KeyA") {
+        e.preventDefault();
+        const next = Math.max(12, posXRef.current - 6);
+        posXRef.current = next;
+        setPosX(next);
+      } else if (e.code === "ArrowRight" || e.code === "KeyD") {
+        e.preventDefault();
+        const next = Math.min(88, posXRef.current + 6);
+        posXRef.current = next;
+        setPosX(next);
+      } else if (e.code === "Space" && !e.repeat) {
+        e.preventDefault();
+        beginCharge(0);
+      }
+    };
+
+    const handleKeyUp = (e) => {
+      if (e.code === "Space" && chargingRef.current) {
+        e.preventDefault();
+        releaseJump();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keyup", handleKeyUp);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keyup", handleKeyUp);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPlaying, gameOver, reducedMotion]);
+
+  if (gameOver) {
     return (
       <div className="height-game-over">
         <div className="over-score">
-          <Star size={48} className="text-pink-500" /> <br />
-          <strong>Height Achieved!</strong><br />
-          {score} points <br />
-          <small>{collected} golden stars!</small>
-          {isNewBest && <div className="height-new-best">NEW HIGH SCORE! 🏅</div>}
+          <Star size={44} className="height-icon-accent" />
+          <strong>{score >= 500 ? "Top Shelf Conquered!" : "Height Achieved!"}</strong>
+          <div>
+            {score} points · {collected}/8 golden stars
+          </div>
+          {isNewBest && (
+            <div className="height-new-best">
+              <Crown size={15} /> NEW HIGH SCORE!
+            </div>
+          )}
           <div className="height-best-line">
             <span>Best: {highScore} pts</span>
-            <span>{highStars} stars</span>
+            <span>Best Stars: {highStars}/8</span>
           </div>
         </div>
-        <button className="primary-btn" onClick={() => {
-          setIsPlaying(true);
-          setScore(0);
-          setCollected(0);
-          setGameOver(false);
-        }}>
-          Play Again <Sparkles size={18} />
+        <button className="primary-btn" onClick={startRound}>
+          Play Again <Sparkles size={16} />
         </button>
       </div>
     );
@@ -225,28 +340,34 @@ function HeightGame({ onComplete }) {
 
   if (!isPlaying) {
     return (
-      <div className="height-game-start" onClick={() => setIsPlaying(true)}>
+      <button type="button" className="height-game-start" onClick={startRound}>
         <div className="game-instruct">
-          <Trophy size={32} className="text-pink-600" />
-          <strong>Reach the Top Shelf!</strong><br />
-          Click or tap to charge your jump, then release to soar!
-          <br />Collect golden stars and reach the top shelf for a special surprise.
-          {highScore > 0 && <div className="height-best-line"><span>Best: {highScore} pts</span><span>{highStars} stars</span></div>}
+          <Trophy size={36} className="height-icon-accent" />
+          <strong>Reach the Top Shelf!</strong>
+          Hold the launch button (or Space) to charge your jump, slide/move to aim, and release to
+          collect golden stars!
+          {highScore > 0 && (
+            <div className="height-best-line">
+              <span>Best: {highScore} pts</span>
+              <span>Best Stars: {highStars}/8</span>
+            </div>
+          )}
         </div>
-        <div className="game-preview">
-          <div className="platform"></div>
-          <div className="jyoti-stand">
-            <div className="jyoti-body" />
-            <div className="jyoti-head" />
-          </div>
-        </div>
-      </div>
+        <span className="primary-btn">
+          Start Jump Challenge <Sparkles size={16} />
+        </span>
+      </button>
     );
   }
 
   return (
     <div className="height-game-container">
-      <div className="height-game-bg" onMouseMove={handleMouseMove} onMouseUp={handleMouseUp} onTouchMove={handleMouseMove} onTouchEnd={handleMouseUp}>
+      <div ref={arenaRef} className="height-game-bg">
+        {/* Top shelf goal */}
+        <div className="height-top-shelf">
+          <span>TOP SHELF (+150 BONUS) 🏆</span>
+        </div>
+
         {/* Platform / floor */}
         <div className="height-platform">
           <div className="height-platform-line" />
@@ -255,28 +376,21 @@ function HeightGame({ onComplete }) {
         {/* Stars */}
         <div className="height-stars">
           {stars.map((star) => (
-            <button
+            <div
               key={star.id}
-              className={`height-star${star.collected ? ' collected' : ''}`}
+              className={`height-star${star.collected ? " collected" : ""}`}
               style={{ left: `${star.x}%`, bottom: `${star.y}%` }}
-              onClick={() => {
-                if (star.collected) return;
-                setStars(prev => prev.map(s => s.id === star.id ? { ...s, collected: true } : s));
-                setCollected(c => c + 1);
-                setScore(s => s + 100);
-                playPop(1.1 + Math.random() * 0.3);
-              }}
-              aria-label={`Collect star at ${Math.round(star.y)}cm`}
+              aria-hidden="true"
             >
-              <Star size={16} className="text-yellow-400" />
-            </button>
+              <Star size={20} fill="currentColor" />
+            </div>
           ))}
         </div>
 
         {/* Jyoti character */}
         <div
-          className="height-jyoti"
-          style={{ left: '50%', bottom: `${position}px`, transform: 'translateX(-50%)' }}
+          className={`height-jyoti${isCharging ? " is-charging" : ""}`}
+          style={{ left: `${posX}%`, bottom: `${posY}%` }}
         >
           <div className="jyoti-silhouette">
             <div className="jyoti-hair">✦</div>
@@ -284,32 +398,45 @@ function HeightGame({ onComplete }) {
         </div>
       </div>
 
-      {/* Charge power bar */}
-      {isCharging && !gameOver && (
-        <div className="height-power-charge">
-          <div className="power-bar-fill" style={{ width: `${power}%` }} />
-          <span className="power-text">
-            {Math.round(power)}% power <Zap size={12} className="inline" />
-          </span>
-        </div>
-      )}
-
-      {/* Charge button area (click/touch hold) */}
-      {!isCharging && (
-        <button className="height-charge-btn" onMouseDown={handleMouseDown} onTouchStart={handleMouseDown}>
-          Hold to charge
-        </button>
-      )}
-
-      {/* Control hint */}
+      {/* Control hint & Score */}
       <div className="height-game-hint">
-        {isCharging ? 'Release to jump!' : 'Hold, drag up, release to jump!'}
+        {isCharging
+          ? "Keep holding... release to jump!"
+          : isJumping
+            ? "Soaring! Steer left/right!"
+            : "Move to aim · Hold button to charge"}
       </div>
 
       <div className="height-score-panel">
         <span>Score: {score}</span>
-        <span>Stars: {collected}/{stars.length || 8}</span>
+        <span>
+          Stars: {collected}/{stars.length || 8}
+        </span>
       </div>
+
+      {/* Charge power bar */}
+      {isCharging && (
+        <div className="height-power-charge">
+          <div className="power-bar-fill" style={{ width: `${power}%` }} />
+          <span className="power-text">
+            {Math.round(power)}% power <Zap size={12} />
+          </span>
+        </div>
+      )}
+
+      {/* Charge button */}
+      {!isJumping && (
+        <button
+          type="button"
+          className={`height-charge-btn${isCharging ? " charging" : ""}`}
+          onPointerDown={(e) => {
+            e.preventDefault();
+            beginCharge(e.clientY);
+          }}
+        >
+          {isCharging ? "RELEASE TO JUMP!" : "HOLD TO CHARGE"}
+        </button>
+      )}
     </div>
   );
 }

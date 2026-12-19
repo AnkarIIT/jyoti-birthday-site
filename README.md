@@ -1,7 +1,7 @@
 # Jyoti.exe — Birthday Website
 
-A mobile-first, playful birthday microsite built with React, Framer Motion and GSAP.
-Works best on phone or laptop — every interaction is touch and mouse friendly, with reduced-motion support.
+A mobile-first, playful birthday microsite built with React, Framer Motion and Vite.
+Touch and mouse friendly, with reduced-motion support.
 
 ## Run locally
 
@@ -12,36 +12,44 @@ npm run dev
 
 Open the local URL Vite prints (usually http://localhost:5173).
 
+```bash
+npm test      # scoring rules (node:test, no extra dependencies)
+npm run build # production files in dist/
+```
+
+Deploy the `dist/` folder to Vercel, Netlify, or any static host.
+
 ## What's on the site
 
 1. **Hero** — "Unlock the Chaos" greeting
-2. **Sky Rise: Balloon Blitz** — an interactive height-theme-ish game where Jyoti pops birthday balloons mid-air (tap to pop, combo scoring, 30-second timer, works on phone + laptop)
-3. **The Case File** — stats, live roast generator
+2. **The Case File** — stats and a live roast generator
+3. **Sky Rise: Balloon Blitz** — pop balloons for 30 seconds, combos multiply the score
 4. **Birthday Ceremony** — blow out the candles
-5. **Play Zone** — "Reach the Top Shelf" physics jump game
-6. **Height Analysis** — interactive ruler + comparisons
-7. **Plot Twist** — personal letter
-8. **Final** — confetti + shareable certificate generator
+5. **Play Zone** — "Reach the Top Shelf" charge-and-jump game
+6. **Height Analysis** — ruler, object comparison, unlocked field notes
+7. **Plot Twist** — the personal letter
+8. **Final** — confetti and a shareable PNG certificate (Download / Share)
+
+High scores, best combos and the mute preference are saved in `localStorage`.
+The certificate falls back to those saved bests after a reload.
 
 ## Personalize before sharing
 
-Edit the letter text in the `letter-message` section of `src/main.jsx`. The current wording is a starter draft; replace it with your own memories and inside jokes.
-
-## Hero photo placeholder
-
-The large hero portrait uses a designed placeholder. To use a real photo there, replace the `.portrait-placeholder` block in `src/main.jsx` with an `<img src="/photos/jyoti-1.jpg" ... />` element and style it in `src/style.css`.
-
-## Build for deployment
-
-```bash
-npm run build
-```
-
-The production site is generated in `dist/`. Deploy that folder to Vercel, Netlify, or another static host.
+- **Letter:** edit the `letter-message` block in `src/main.jsx`.
+- **Roasts / heading copy:** the `ROASTS` array and section text in `src/main.jsx`.
+- **Hero photo:** the portrait is a designed placeholder. Replace the `.portrait-placeholder` block in `src/main.jsx` with an `<img src="/photos/jyoti-1.jpg" ... />` and style it in `src/style.css`.
 
 ## Notes
 
-- The sound button is a visual mute toggle; pop/jump sounds are synthesised in-browser via the Web Audio API where possible.
-- Candle interaction works by tapping the cake or using the button.
-- The site includes reduced-motion support for visitors who prefer less animation.
-- All interactions work with touch on phones as well as mouse on laptops/desktops.
+- Sound effects are synthesised in-browser with the Web Audio API; no audio files.
+- The mute button persists across reloads.
+- Games are playable with mouse, touch and keyboard (tab + Enter on balloons, Space to charge the jump).
+- Fonts are self-hosted: DM Sans, DM Mono and Playfair Display live in `public/fonts/` as woff2,
+  so the page never waits on a third-party CDN and the certificate canvas draws with the real faces.
+  Their SIL Open Font License texts are in `public/fonts/OFL.txt`.
+- Social preview: `public/og-image.jpg` (1200×630, a capture of the hero) is wired up via
+  `og:image` / `twitter:image`. Most platforms resolve the relative path; if one doesn't,
+  set `content` to the full `https://your-domain/og-image.jpg` in `index.html`.
+- Animations respect `prefers-reduced-motion`: CSS motion is disabled by the media query,
+  Framer Motion by `<MotionConfig reducedMotion="user">`, and the two games scale down their effects.
+- Buttons and links meet a 44px touch target on mobile.

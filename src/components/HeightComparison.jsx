@@ -1,134 +1,251 @@
-import React, { useState, useRef } from "react";
-import { Target, Zap, Star, Trophy, Clock, Sparkles } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Target, Sparkles } from "lucide-react";
+import { playClick } from "../utils/sound";
 
 /**
  * Height Comparison Interactive
- * Compare Jyoti's pocket size against everyday objects
- * Drag and drop or click to reveal height differences
+ * Compare Jyoti's height proportionally against everyday objects.
  */
-function HeightComparison() {
-  const [objects, setObjects] = useState([
-    { name: "Smartphone", height: "14cm", relative: "kneecap", unlocked: false },
-    { name: "Coffee Mug", height: "9cm", relative: "waist level", unlocked: false },
-    { name: "Refrigerator", height: "150cm", relative: "top shelf", unlocked: true },
-    { name: "Basketball Hoop", height: "305cm", relative: "way above", unlocked: false },
-    { name: "Front Door Handle", height: "100cm", relative: "chest level", unlocked: false },
-  ]);
+const PRESETS = [
+  { label: "Pocket Edition (150 cm)", value: 150 },
+  { label: "Heels Mode (162 cm)", value: 162 },
+  { label: "Top Shelf (185 cm)", value: 185 },
+];
 
-  const [jyotiHeight, setJyotiHeight] = useState(150); // in cm, playful "pocket size"
-  const [showComparison, setShowComparison] = useState(false);
-  const comparisonRef = useRef(null);
+const INITIAL_OBJECTS = [
+  {
+    name: "Coffee Mug",
+    heightCm: 9,
+    note: "Still fits inside her morning attitude.",
+    unlocked: false,
+  },
+  { name: "Smartphone", heightCm: 15, note: "Vertical phone screen energy.", unlocked: false },
+  { name: "Door Handle", heightCm: 100, note: "Natural armrest territory.", unlocked: false },
+  {
+    name: "Mini Fridge",
+    heightCm: 150,
+    note: "Suspiciously close to official height.",
+    unlocked: true,
+  },
+  {
+    name: "Top Kitchen Shelf",
+    heightCm: 210,
+    note: "Requires a stool or dramatic sigh.",
+    unlocked: false,
+  },
+  {
+    name: "Basketball Hoop",
+    heightCm: 305,
+    note: "Needs a trampoline and 3 wishes.",
+    unlocked: false,
+  },
+];
 
-  // Unlock objects as "milestones"
-  const unlockObject = (index) => {
-    const updated = [...objects];
-    updated[index].unlocked = true;
-    setObjects(updated);
+const MIN_HEIGHT = 90;
+const MAX_HEIGHT = 350;
+
+function HeightComparison({ heightCm = 150, onHeightChange }) {
+  const [objects, setObjects] = useState(INITIAL_OBJECTS);
+  const [draft, setDraft] = useState(String(heightCm));
+  const [showComparison, setShowComparison] = useState(true);
+  const jyotiHeight = heightCm;
+
+  // Keep the box in sync when the height is changed from outside (slider, presets).
+  useEffect(() => {
+    setDraft(String(heightCm));
+  }, [heightCm]);
+
+  const updateHeight = (val) => {
+    const clamped = Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, val));
+    setDraft(String(clamped));
+    onHeightChange?.(clamped);
   };
 
-  const handleHeightInput = (e) => {
-    const val = parseInt(e.target.value);
-    if (!isNaN(val) && val > 0) {
-      setJyotiHeight(val);
-    }
+  // Clamp only on commit, so typing "172" is not cut to "40" after the first key.
+  const commitHeight = () => {
+    const val = parseInt(draft, 10);
+    if (Number.isNaN(val)) setDraft(String(jyotiHeight));
+    else updateHeight(val);
+  };
+
+  const unlockObject = (index) => {
+    playClick();
+    setObjects((prev) =>
+      prev.map((obj, idx) => (idx === index ? { ...obj, unlocked: true } : obj))
+    );
   };
 
   const getComparisonClass = (obj) => {
-    const diff = jyotiHeight - parseInt(obj.height);
-    if (diff > 0) return "taller";
+    const diff = jyotiHeight - obj.heightCm;
+    if (diff >= 0) return "taller";
     if (diff < -50) return "much-shorter";
     return "shorter";
   };
 
-  // Toggle comparison results visibility
-  const toggleComparison = () => setShowComparison(!showComparison);
+  const getRelationLabel = (obj) => {
+    if (jyotiHeight >= obj.heightCm) {
+      const ratio = (jyotiHeight / obj.heightCm).toFixed(1);
+      return `${ratio}× ${obj.name}s`;
+    }
+    const diff = obj.heightCm - jyotiHeight;
+    return `+${diff} cm away`;
+  };
+
+  const maxScale = Math.max(305, jyotiHeight);
+  const rulerTicks = [0, 50, 100, 150, 200, 250, 300];
+
+  const classification =
+    jyotiHeight >= 210
+      ? "giant mode activated!"
+      : jyotiHeight >= 165
+        ? "top-shelf ready!"
+        : jyotiHeight >= 145
+          ? "pocket-sized perfection!"
+          : "travel-size legend!";
 
   return (
     <div className="height-comparison-section">
       <div className="height-comparison-header">
-        <h2>How Tall is Jyoti, Really?</h2>
-        <p>Enter her height (cm) or use the playful defaults:</p>
-        <button className="primary-btn small-btn" onClick={toggleComparison}>
-          Show Comparison Results <Sparkles size={12}/>
+        <div>
+          <h3>How Tall is Jyoti, Really?</h3>
+          <p>Adjust her height in cm and tap objects below to unlock field notes:</p>
+        </div>
+        <button
+          type="button"
+          className="primary-btn small-btn"
+          onClick={() => {
+            playClick();
+            setShowComparison((v) => !v);
+          }}
+        >
+          {showComparison ? "Hide Verdict" : "Show Verdict"} <Sparkles size={12} />
         </button>
       </div>
-      
+
       <div className="height-input-row">
         <input
           type="number"
-          value={jyotiHeight}
-          onChange={handleHeightInput}
-          placeholder="150"
+          min={MIN_HEIGHT}
+          max={MAX_HEIGHT}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commitHeight}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              commitHeight();
+              e.currentTarget.blur();
+            }
+          }}
           className="height-input"
           aria-label="Jyoti's height in cm"
         />
         <span className="height-unit">cm</span>
-      </div>
-      
-      <div className="height-ruler">
-        <div className="ruler-markers">
-          {/* Mark every 50cm */}
-          {[0, 50, 100, 150, 200, 250, 300].map((cm) => (
-            <div
-              key={cm}
-              className="ruler-mark"
-              style={{ left: cm === 0 ? '0%' : cm === 300 ? '100%' : `${(cm / 300) * 100}%` }}
+        <input
+          type="range"
+          min={MIN_HEIGHT}
+          max={MAX_HEIGHT}
+          value={jyotiHeight}
+          onChange={(e) => updateHeight(Number(e.target.value))}
+          className="height-slider"
+          aria-label="Slide to adjust Jyoti's height"
+        />
+        <div className="height-presets">
+          {PRESETS.map((preset) => (
+            <button
+              key={preset.value}
+              type="button"
+              className={`height-preset-btn${jyotiHeight === preset.value ? " active" : ""}`}
+              onClick={() => {
+                playClick();
+                updateHeight(preset.value);
+              }}
             >
-              <span className="ruler-label">{cm > 0 ? cm + "cm" : "0"}</span>
+              {preset.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="height-ruler">
+        <div className="ruler-markers" aria-hidden="true">
+          {rulerTicks.map((cm) => (
+            <div key={cm} className="ruler-mark" style={{ left: `${(cm / maxScale) * 100}%` }}>
+              <span className="ruler-label">{cm > 0 ? `${cm}cm` : "0"}</span>
             </div>
           ))}
         </div>
-        
-        {/* Jyoti's position marker */}
-        <div
-          className="jyoti-marker"
-          style={{ left: (jyotiHeight / 300) * 100 + '%' }}
-          aria-label="Jyoti's height position"
-        />
-        
-        {/* Object positions */}
-        {objects.map((obj, i) => (
-          <div
-            key={i}
-            className={`object-label ${getComparisonClass(obj)}`}
-            style={{ left: `${(parseInt(obj.height) / 300) * 100}%` }}
-            onClick={() => unlockObject(i)}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => e.code === 'Enter' && unlockObject(i)}
-          >
-            <span className="object-name">{obj.name}</span>
-            <span className="object-height">{obj.height}cm</span>
+
+        <div className="comparison-bars">
+          <div className="comparison-row jyoti-row">
+            <div className="comparison-name">
+              <span>Jyoti ✨</span>
+              <small>{jyotiHeight} cm</small>
+            </div>
+            <div className="comparison-track">
+              <div
+                className="comparison-fill jyoti-fill"
+                style={{ width: `${Math.min(100, (jyotiHeight / maxScale) * 100)}%` }}
+              />
+            </div>
+            <span className="height-badge">SUBJECT</span>
           </div>
-        ))}
+
+          {objects.map((obj, i) => {
+            const cls = getComparisonClass(obj);
+            return (
+              <button
+                key={obj.name}
+                type="button"
+                className="comparison-row"
+                onClick={() => unlockObject(i)}
+              >
+                <div className="comparison-name">
+                  <span>{obj.name}</span>
+                  <small>{obj.heightCm} cm</small>
+                </div>
+                <div className="comparison-track">
+                  <div
+                    className={`comparison-fill ${cls}`}
+                    style={{ width: `${Math.min(100, (obj.heightCm / maxScale) * 100)}%` }}
+                  />
+                </div>
+                <span className={`object-label ${cls}`}>{getRelationLabel(obj)}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
-      
-      <div className="height-results">
-        <p>
-          <strong>Jyoti:</strong> {jyotiHeight}cm {"pocket-sized 🎉".split(' ').map((w, i) => (
-            <span key={i} className="height-badge">
-              {w}
-            </span>
-          ))}
-        </p>
-        {showComparison && (
-          <p>
-            <strong>Comparison:</strong> Jyoti is{" "}
-            {jyotiHeight > 300 ? "giant mode activated!" :
-             jyotiHeight > 150 ? "taller than average!" :
-             jyotiHeight > 100 ? "average height!" :
-             "smaller than average, pocket dimensions!"}
-          </p>
-        )}
-      </div>
-      
+
+      {showComparison && (
+        <div className="height-results">
+          <div>
+            <strong>Jyoti:</strong> {jyotiHeight} cm
+            <span className="height-badge">pocket-sized 🎉</span>
+          </div>
+          <div>
+            <strong>Verdict:</strong> At {jyotiHeight} cm, Jyoti is {classification}
+          </div>
+        </div>
+      )}
+
       <div className="height-unlocked">
-        <p>Unlocked objects: {objects.filter(o => o.unlocked).length} of {objects.length}</p>
-        {objects.map((obj, i) => obj.unlocked && (
-          <div key={i} className="unlock-hint">
-            <Target size={12} className="text-pink-500" /> {obj.name} is now visible at its true height!
-          </div>
-        ))}
+        <p>
+          UNLOCKED FIELD NOTES: {objects.filter((o) => o.unlocked).length} OF {objects.length}
+        </p>
+        {objects.map(
+          (obj, i) =>
+            obj.unlocked && (
+              <div key={obj.name + i} className="unlock-hint">
+                <Target size={13} className="height-icon-accent" />
+                <span>
+                  <strong>
+                    {obj.name} ({obj.heightCm} cm):
+                  </strong>{" "}
+                  {obj.note}
+                </span>
+              </div>
+            )
+        )}
       </div>
     </div>
   );

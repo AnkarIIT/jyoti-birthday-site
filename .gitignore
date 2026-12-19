@@ -6,3 +6,9 @@ Thumbs.db
 .env
 .vscode/
 .idea/
+
+# Stray personal media — audio belongs in public/audio/ with a clear license
+*.mp3
+*.wav
+*.m4a
+*.mp4
