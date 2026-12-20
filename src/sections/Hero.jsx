@@ -70,7 +70,7 @@ function Hero({ celebrate }) {
             </a>
           </div>
           <div className="hero-footnote">
-            <span>⚠</span> Warning: contains friendly insults and suspicious affection.
+            <span>WARNING:</span> contains friendly insults and suspicious affection.
           </div>
         </div>
         <motion.div
