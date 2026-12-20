@@ -35,13 +35,8 @@ function ComparisonCard({
     : `+${Math.abs(diff)} cm away`;
   const relationClass = isTaller ? "taller" : isMuchShorter ? "much-shorter" : "shorter";
 
-  // Auto-open when ruler crosses this object's height
-  useEffect(() => {
-    const wasTaller = heightCm >= obj.heightCm;
-    if (wasTaller && !isOpen && !unlocked) {
-      setIsOpen(true);
-    }
-  }, [heightCm, isOpen, unlocked, obj.heightCm]);
+  // Cards open on header tap (see handleHeaderClick) — no auto-open, so the
+  // page doesn't start with several expanded cards pushing everything down.
 
   // Measure content height for smooth expand animation
   useEffect(() => {
@@ -87,16 +82,24 @@ function ComparisonCard({
     if (willUnlock) {
       playPop(1.2);
       setIsNewlyUnlocked(true);
+      setIsOpen(true);
       setTimeout(() => setIsNewlyUnlocked(false), 2000);
     }
   }, [unlocked, obj.name, onToggleUnlock]);
 
-  // Keyboard toggle
+  // Header tap toggles the open state; the lock button (stopPropagation)
+  // toggles unlock without opening/closing.
+  const handleHeaderClick = useCallback(() => {
+    playClick();
+    setIsOpen((v) => !v);
+  }, []);
+
+  // Keyboard: Enter/Space toggles open, arrows open/close
   const handleKeyDown = useCallback(
     (e) => {
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
-        handleToggle();
+        handleHeaderClick();
       }
       if (e.key === "ArrowDown" && !isOpen) {
         e.preventDefault();
@@ -107,7 +110,7 @@ function ComparisonCard({
         setIsOpen(false);
       }
     },
-    [isOpen, handleToggle]
+    [isOpen, handleHeaderClick]
   );
 
   // Scroll into view when opening
@@ -130,7 +133,7 @@ function ComparisonCard({
       aria-label={`${obj.name} comparison`}
       aria-expanded={isOpen}
     >
-      <div className="card-header" onClick={handleToggle}>
+      <div className="card-header" onClick={handleHeaderClick}>
         <div className="card-main">
           <div className="card-title-row">
             <strong>{obj.name}</strong>
@@ -145,7 +148,10 @@ function ComparisonCard({
         <button
           type="button"
           className={`unlock-toggle ${unlocked ? "unlocked" : ""} ${isNewlyUnlocked ? "new" : ""}`}
-          onClick={handleToggle}
+          onClick={(e) => {
+            e.stopPropagation();
+            handleToggle();
+          }}
           aria-pressed={unlocked}
           aria-label={unlocked ? `Lock ${obj.name} field note` : `Unlock ${obj.name} field note`}
         >
