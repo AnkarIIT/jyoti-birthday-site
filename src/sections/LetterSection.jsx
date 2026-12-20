@@ -9,12 +9,20 @@ import { useReducedMotion } from "../hooks/useReducedMotion";
  * Types out paragraphs sequentially with a typewriter effect.
  * Each paragraph completes before the next begins.
  */
-function TypewriterText({ paragraphs, active, speed = 30, pauseBetween = 700 }) {
+function TypewriterText({ paragraphs, active, instant, speed = 30, pauseBetween = 700 }) {
   const [paraIndex, setParaIndex] = useState(0);
   const [charIndex, setCharIndex] = useState(0);
   const timerRef = useRef(null);
 
   const currentParagraph = paragraphs[paraIndex] ?? "";
+
+  // Click-to-complete: jump straight to the end of the letter.
+  useEffect(() => {
+    if (instant) {
+      setParaIndex(paragraphs.length);
+      setCharIndex(0);
+    }
+  }, [instant, paragraphs.length]);
 
   useEffect(() => {
     if (!active) {
@@ -65,6 +73,9 @@ function TypewriterText({ paragraphs, active, speed = 30, pauseBetween = 700 }) 
           <p key={i} className="letter-para" style={{ opacity: 0, height: 0 }} />
         );
       })}
+      {typing && !instant && (
+        <p className="typewriter-hint" aria-hidden="true">tap the letter to reveal it instantly</p>
+      )}
     </>
   );
 }
@@ -87,6 +98,7 @@ export default function LetterSection() {
   const [isOpen, setIsOpen] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [sealPopped, setSealPopped] = useState(false);
+  const [typingSkipped, setTypingSkipped] = useState(false);
   const openTimerRef = useRef(null);
 
   const paragraphsToType = [
@@ -100,6 +112,7 @@ export default function LetterSection() {
     if (!isOpen) {
       setIsOpen(true);
       setSealPopped(true);
+      setTypingSkipped(false);
       openTimerRef.current = setTimeout(() => {
         setRevealed(true);
       }, reducedMotion ? 0 : 700);
@@ -203,6 +216,8 @@ export default function LetterSection() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 30 }}
               transition={reducedMotion ? { duration: 0 } : { duration: 0.5 }}
+              onClick={() => setTypingSkipped(true)}
+              title="Tap to reveal the full letter instantly"
             >
               <button
                 type="button"
@@ -217,6 +232,7 @@ export default function LetterSection() {
               <TypewriterText
                 paragraphs={paragraphsToType}
                 active={revealed}
+                instant={typingSkipped}
                 speed={reducedMotion ? 1 : 35}
                 pauseBetween={reducedMotion ? 0 : 700}
               />
