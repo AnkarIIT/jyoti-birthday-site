@@ -10,8 +10,10 @@
 const CLASSIFICATION_TIERS = [
   { min: 200, certificate: "CERTIFIED SKY GIANT", label: "giant mode activated!" },
   { min: 165, certificate: "TOP-SHELF CHALLENGER", label: "top-shelf ready!" },
+  // Jyoti's real height (160 cm / 5'3") lands in this tier by design.
+  { min: 156, certificate: "TRAVEL-SIZE SUPERSTAR", label: "travel-size superstar!" },
   { min: 145, certificate: "POCKET-SIZED ICON", label: "pocket-sized perfection!" },
-  { min: -Infinity, certificate: "FUN-SIZED LEGEND", label: "travel-size legend!" },
+  { min: -Infinity, certificate: "FUN-SIZED LEGEND", label: "fun-sized legend!" },
 ];
 
 function tierFor(heightCm) {
