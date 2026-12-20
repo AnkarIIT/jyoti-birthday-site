@@ -70,11 +70,12 @@ test("the letter opens and closes", async ({ page }) => {
 });
 
 test("the letter message types out with typewriter effect", async ({ page }) => {
-  test.setTimeout(90000);
+  // Reduced motion makes the typewriter run at 1ms/char, so the full letter
+  // completes in ~1s instead of ~53s of real-time typing in CI.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await page.locator(".envelope").click();
-  // Wait for the typewriter to finish all paragraphs (~1000 chars at 35ms + pauses)
-  await expect.poll(() => page.locator(".letter-message").textContent(), { timeout: 60000 }).toContain(
+  await expect.poll(() => page.locator(".letter-message").textContent(), { timeout: 15000 }).toContain(
     "With affection and endless leg-pulling, Ankar"
   );
   const message = page.locator(".letter-message");
@@ -83,16 +84,18 @@ test("the letter message types out with typewriter effect", async ({ page }) => 
   await expect(page.locator(".typewriter-cursor")).toHaveCount(0);
 });
 
-test("the height verdict follows the slider", async ({ page }) => {
+test("the height investigation reveals the real 160 cm", async ({ page }) => {
   await page.goto("/");
-  // Drive the number field rather than the range input: React's value tracker
-  // swallows a synthetic `input` event on a range, so that path is a false
-  // negative, not a real user flow.
-  const field = page.getByLabel("Jyoti's height in cm");
-  await field.fill("205");
-  await field.press("Enter");
-  await expect(page.locator(".height-results")).toContainText("At 205 cm");
-  await expect(page.locator(".height-results .height-badge")).toHaveText("CERTIFIED SKY GIANT");
+  await page.locator("#height-comp").scrollIntoViewIfNeeded();
+  await page.getByRole("button", { name: /FIND OUT/ }).click();
+  await page.getByLabel("Your claimed height in cm").fill("172");
+  await expect(page.locator(".hi-conversion")).toContainText("5′8″");
+  await page.getByRole("button", { name: /SUBMIT MY HEIGHT/ }).click();
+  // The ruler animates 0 -> 160 cm; the verdict only lands at the true height.
+  await expect(page.locator(".hi-verdict")).toContainText("TRAVEL-SIZE SUPERSTAR");
+  await expect(page.locator(".hi-verdict")).toContainText("160 cm (5′3″)");
+  await expect(page.locator(".hi-verdict")).toContainText("12 cm of pure confidence");
+  await expect(page.locator(".hi-comparisons")).toContainText("Mini Fridge");
 });
 
 test("the certificate modal opens from a lazily-loaded chunk and restores focus", async ({
