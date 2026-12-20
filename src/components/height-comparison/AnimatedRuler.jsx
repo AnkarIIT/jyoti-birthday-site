@@ -30,7 +30,7 @@ function AnimatedRuler({
   const lastCrossedRef = useRef(new Set());
   const parallaxOffsetRef = useRef(0);
 
-  const [canvasSize, setCanvasSize] = useState({ width: 0, height: 160 });
+  const [canvasSize, setCanvasSize] = useState({ width: 0, height: 200 });
 
   // Objects sorted by height for rendering
   const sortedObjects = [...INITIAL_OBJECTS].sort((a, b) => a.heightCm - b.heightCm);
@@ -44,10 +44,10 @@ function AnimatedRuler({
       const rect = canvas.getBoundingClientRect();
       const dpr = window.devicePixelRatio || 1;
       canvas.width = rect.width * dpr;
-      canvas.height = 160 * dpr;
+      canvas.height = 200 * dpr;
       canvas.style.width = `${rect.width}px`;
-      canvas.style.height = `160px`;
-      setCanvasSize({ width: rect.width, height: 160 });
+      canvas.style.height = `200px`;
+      setCanvasSize({ width: rect.width, height: 200 });
     };
     resize();
     window.addEventListener("resize", resize);
@@ -60,6 +60,164 @@ function AnimatedRuler({
       targetPosRef.current = heightCm;
     }
   }, [heightCm]);
+
+  // The ruler SCALE runs 0..MAX_HEIGHT so small objects (9cm mug, 15cm
+  // phone) are on-canvas. Jyoti's draggable range still clamps to
+  // MIN_HEIGHT..MAX_HEIGHT in the pointer/keyboard handlers below.
+  const RULER_MIN = 0;
+  const heightToX = useCallback(
+    (h) => {
+      const { width } = canvasSize;
+      if (!width) return 0;
+      const clamped = Math.max(RULER_MIN, Math.min(MAX_HEIGHT, h));
+      return ((clamped - RULER_MIN) / (MAX_HEIGHT - RULER_MIN)) * width;
+    },
+    [canvasSize]
+  );
+
+  // X position to height conversion (full 0..MAX scale; callers clamp)
+  const xToHeight = useCallback(
+    (x) => {
+      const { width } = canvasSize;
+      if (!width) return MIN_HEIGHT;
+      const ratio = Math.max(0, Math.min(1, x / width));
+      return Math.round(RULER_MIN + ratio * (MAX_HEIGHT - RULER_MIN));
+    },
+    [canvasSize]
+  );
+
+  const clampJyotiHeight = useCallback(
+    (h) => Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, h)),
+    []
+  );
+
+
+  // Helpers must be declared BEFORE `draw` below — its dependency array
+  // references drawParallax, and referencing a const before its declaration
+  // line runs is a TDZ ReferenceError that crashed the whole page.
+  function drawCloud(ctx, x, y, w, h) {
+    ctx.beginPath();
+    ctx.ellipse(x, y, w * 0.5, h * 0.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(x + w * 0.3, y - h * 0.2, w * 0.3, h * 0.4, 0, 0, Math.PI * 2);
+    ctx.ellipse(x - w * 0.3, y - h * 0.1, w * 0.35, h * 0.35, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const drawParallax = useCallback((ctx, width) => {
+    const offset = parallaxOffsetRef.current;
+    // Sun
+    ctx.fillStyle = "#ffda73";
+    ctx.beginPath();
+    ctx.arc(width * 0.85 + offset * 20, 42, 20, 0, Math.PI * 2);
+    ctx.fill();
+    // Clouds
+    ctx.fillStyle = "rgba(255, 209, 225, 0.65)";
+    for (let i = 0; i < 3; i++) {
+      const cx = (width * (0.15 + i * 0.3) + offset * (10 + i * 5)) % (width + 100) - 50;
+      const cy = 35 + i * 8;
+      drawCloud(ctx, cx, cy, 40 + i * 10, 18 + i * 4);
+    }
+  }, []);
+
+  // Draw function - memoized to stabilize useEffect dependencies
+  const draw = useCallback(
+    (ctx, width, height) => {
+      const dpr = window.devicePixelRatio || 1;
+      ctx.clearRect(0, 0, width * dpr, height * dpr);
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      const rulerY = height - 40;
+      const markerX = heightToX(markerPosRef.current);
+      const markerHeight = Math.round(markerPosRef.current);
+
+      // Parallax background (clouds/sun)
+      drawParallax(ctx, width);
+
+      // Ruler track
+      ctx.strokeStyle = "#d9cbd0";
+      ctx.lineWidth = 3;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(0, rulerY);
+      ctx.lineTo(width, rulerY);
+      ctx.stroke();
+
+      // Major tick marks (every 50cm, scale starts at 0)
+      for (let h = 0; h <= MAX_HEIGHT; h += 50) {
+        const x = heightToX(h);
+        const isMajor = h % 100 === 0;
+        ctx.strokeStyle = "#9f8d97";
+        ctx.lineWidth = isMajor ? 2 : 1;
+        ctx.beginPath();
+        ctx.moveTo(x, rulerY);
+        ctx.lineTo(x, rulerY - (isMajor ? 22 : 13));
+        ctx.stroke();
+
+        // Label
+        if (isMajor) {
+          ctx.fillStyle = "#6b5d64";
+          ctx.font = "600 13px 'DM Mono', monospace";
+          ctx.textAlign = h === 0 ? "left" : h === MAX_HEIGHT ? "right" : "center";
+          ctx.fillText(`${h}cm`, x, rulerY - 30);
+        }
+      }
+
+      // Object markers — dashed line + rotated name label (staggered
+      // heights so the clustered mug/phone labels don't collide)
+      sortedObjects.forEach((obj, idx) => {
+        const x = heightToX(obj.heightCm);
+        const isUnlocked = unlockedNames.includes(obj.name);
+        const isPassed = markerHeight >= obj.heightCm;
+
+        // Marker line
+        ctx.strokeStyle = isPassed ? (isUnlocked ? "#72d6c2" : "#ffd166") : "#eadfe1";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(x, rulerY - 38);
+        ctx.lineTo(x, rulerY - 5);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Name label, rotated, alternating vertical offset
+        const labelY = rulerY - 52 - (idx % 2) * 26;
+        ctx.save();
+        ctx.translate(x, labelY);
+        ctx.rotate(-0.65);
+        ctx.fillStyle = isPassed ? "#8c3653" : "#b3a3ad";
+        ctx.font = "600 11px 'DM Sans', sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(obj.name, 4, 0);
+        ctx.restore();
+
+        // Unlock indicator
+        if (isUnlocked) {
+          ctx.fillStyle = "#72d6c2";
+          ctx.beginPath();
+          ctx.arc(x, rulerY - 58 - (idx % 2) * 26, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "white";
+          ctx.font = "bold 9px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("✓", x, rulerY - 55 - (idx % 2) * 26);
+        }
+      });
+
+      // Jyoti marker (draggable)
+      drawJyotiMarker(ctx, markerX, rulerY, markerHeight, isDraggingRef.current);
+
+      // Height label above marker
+      ctx.fillStyle = "#27212a";
+      ctx.font = "700 18px 'DM Sans', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`${markerHeight} cm`, markerX, rulerY - 118);
+
+      ctx.restore();
+    },
+    [sortedObjects, unlockedNames, heightToX, drawParallax]
+  );
+
 
   // Animation loop for spring physics on marker
   useEffect(() => {
@@ -117,28 +275,6 @@ function AnimatedRuler({
     draw(ctx, canvasSize.width, canvasSize.height);
   }, [heightCm, canvasSize, isReduced, draw]);
 
-  // Height to x position conversion
-  const heightToX = useCallback(
-    (h) => {
-      const { width } = canvasSize;
-      if (!width) return 0;
-      const clamped = Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, h));
-      return (clamped - MIN_HEIGHT) / (MAX_HEIGHT - MIN_HEIGHT) * width;
-    },
-    [canvasSize]
-  );
-
-  // X position to height conversion
-  const xToHeight = useCallback(
-    (x) => {
-      const { width } = canvasSize;
-      if (!width) return MIN_HEIGHT;
-      const ratio = Math.max(0, Math.min(1, x / width));
-      return Math.round(MIN_HEIGHT + ratio * (MAX_HEIGHT - MIN_HEIGHT));
-    },
-    [canvasSize]
-  );
-
   // Drag handlers
   const handlePointerDown = useCallback((e) => {
     isDraggingRef.current = true;
@@ -146,10 +282,10 @@ function AnimatedRuler({
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
     const x = (e.clientX || e.touches?.[0]?.clientX) - rect.left;
-    const h = xToHeight(x);
+    const h = clampJyotiHeight(xToHeight(x));
     targetPosRef.current = h;
     onHeightChange?.(h);
-  }, [xToHeight, onHeightChange]);
+  }, [xToHeight, clampJyotiHeight, onHeightChange]);
 
   const handlePointerMove = useCallback((e) => {
     if (!isDraggingRef.current) return;
@@ -158,10 +294,10 @@ function AnimatedRuler({
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
     const x = (e.clientX || e.touches?.[0]?.clientX) - rect.left;
-    const h = xToHeight(x);
+    const h = clampJyotiHeight(xToHeight(x));
     targetPosRef.current = h;
     onHeightChange?.(h);
-  }, [xToHeight, onHeightChange]);
+  }, [xToHeight, clampJyotiHeight, onHeightChange]);
 
   const handlePointerUp = useCallback(() => {
     isDraggingRef.current = false;
@@ -219,170 +355,58 @@ function AnimatedRuler({
     };
   }, [handlePointerDown, handlePointerMove, handlePointerUp, handleKeyDown]);
 
-  // Draw function - memoized to stabilize useEffect dependencies
-  const draw = useCallback(
-    (ctx, width, height) => {
-      const dpr = window.devicePixelRatio || 1;
-      ctx.clearRect(0, 0, width * dpr, height * dpr);
-      ctx.save();
-      ctx.scale(dpr, dpr);
-
-      const rulerY = height - 40;
-      const markerX = heightToX(markerPosRef.current);
-      const markerHeight = Math.round(markerPosRef.current);
-
-      // Parallax background (clouds/sun)
-      drawParallax(ctx, width);
-
-      // Ruler track
-      ctx.strokeStyle = "#d9cbd0";
-      ctx.lineWidth = 3;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(0, rulerY);
-      ctx.lineTo(width, rulerY);
-      ctx.stroke();
-
-      // Major tick marks (every 50cm)
-      for (let h = MIN_HEIGHT; h <= MAX_HEIGHT; h += 50) {
-        const x = heightToX(h);
-        const isMajor = h % 100 === 0;
-        ctx.strokeStyle = "#9f8d97";
-        ctx.lineWidth = isMajor ? 2 : 1;
-        ctx.beginPath();
-        ctx.moveTo(x, rulerY);
-        ctx.lineTo(x, rulerY - (isMajor ? 20 : 12));
-        ctx.stroke();
-
-        // Label
-        if (isMajor) {
-          ctx.fillStyle = "#6b5d64";
-          ctx.font = "500 11px 'DM Mono', monospace";
-          ctx.textAlign = "center";
-          ctx.fillText(`${h}cm`, x, rulerY - 28);
-        }
-      }
-
-      // Object markers
-      for (const obj of sortedObjects) {
-        const x = heightToX(obj.heightCm);
-        const isUnlocked = unlockedNames.includes(obj.name);
-        const isPassed = markerHeight >= obj.heightCm;
-
-        // Marker line
-        ctx.strokeStyle = isPassed ? (isUnlocked ? "#72d6c2" : "#ffd166") : "#eadfe1";
-        ctx.lineWidth = 2;
-        ctx.setLineDash([4, 4]);
-        ctx.beginPath();
-        ctx.moveTo(x, rulerY - 35);
-        ctx.lineTo(x, rulerY - 5);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        // Object icon
-
-        // Unlock indicator
-        if (isUnlocked) {
-          ctx.fillStyle = "#72d6c2";
-          ctx.beginPath();
-          ctx.arc(x, rulerY - 48, 5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = "white";
-          ctx.font = "bold 8px sans-serif";
-          ctx.fillText("✓", x, rulerY - 45);
-        }
-      }
-
-      // Jyoti marker (draggable)
-      drawJyotiMarker(ctx, markerX, rulerY, markerHeight, isDraggingRef.current);
-
-      // Height label above marker
-      ctx.fillStyle = "#27212a";
-      ctx.font = "700 14px 'DM Sans', sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(`${markerHeight} cm`, markerX, rulerY - 70);
-
-      ctx.restore();
-    },
-    [sortedObjects, unlockedNames, heightToX, drawParallax]
-  );
-
-  const drawParallax = useCallback((ctx, width) => {
-    const offset = parallaxOffsetRef.current;
-    // Sun
-    ctx.fillStyle = "#ffda73";
-    ctx.beginPath();
-    ctx.arc(width * 0.85 + offset * 20, 50, 30, 0, Math.PI * 2);
-    ctx.fill();
-    // Clouds
-    ctx.fillStyle = "rgba(255,255,255,0.8)";
-    for (let i = 0; i < 3; i++) {
-      const cx = (width * (0.15 + i * 0.3) + offset * (10 + i * 5)) % (width + 100) - 50;
-      const cy = 35 + i * 8;
-      drawCloud(ctx, cx, cy, 40 + i * 10, 18 + i * 4);
-    }
-  }, []);
-
-  function drawCloud(ctx, x, y, w, h) {
-    ctx.beginPath();
-    ctx.ellipse(x, y, w * 0.5, h * 0.5, 0, 0, Math.PI * 2);
-    ctx.ellipse(x + w * 0.3, y - h * 0.2, w * 0.3, h * 0.4, 0, 0, Math.PI * 2);
-    ctx.ellipse(x - w * 0.3, y - h * 0.1, w * 0.35, h * 0.35, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
   function drawJyotiMarker(ctx, x, rulerY, height, dragging) {
     // Marker pole
     ctx.strokeStyle = dragging ? "#ff6f9e" : "#27212a";
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 4;
     ctx.lineCap = "round";
     ctx.beginPath();
-    ctx.moveTo(x, rulerY - 60);
+    ctx.moveTo(x, rulerY - 72);
     ctx.lineTo(x, rulerY - 5);
     ctx.stroke();
 
     // Jyoti head/body (cute avatar)
-    const headY = rulerY - 60;
+    const headY = rulerY - 72;
     const bounce = dragging ? Math.sin(Date.now() / 100) * 3 : 0;
 
     // Body
     ctx.fillStyle = "#ffd8e5";
     ctx.beginPath();
-    ctx.ellipse(x, headY + 20 + bounce, 16, 22, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, headY + 24 + bounce, 20, 26, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // Head
     ctx.fillStyle = "#ffe8ef";
     ctx.beginPath();
-    ctx.arc(x, headY - 5 + bounce, 18, 0, Math.PI * 2);
+    ctx.arc(x, headY - 6 + bounce, 22, 0, Math.PI * 2);
     ctx.fill();
 
     // Hair bow
-    ctx.fillStyle = "#ff6f9e";
+    ctx.fillStyle = "#e9458b";
     ctx.beginPath();
-    ctx.ellipse(x - 10, headY - 22 + bounce, 8, 6, -0.3, 0, Math.PI * 2);
+    ctx.ellipse(x - 12, headY - 26 + bounce, 10, 7, -0.3, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
-    ctx.ellipse(x + 10, headY - 22 + bounce, 8, 6, 0.3, 0, Math.PI * 2);
+    ctx.ellipse(x + 12, headY - 26 + bounce, 10, 7, 0.3, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(x, headY - 24 + bounce, 5, 0, Math.PI * 2);
+    ctx.arc(x, headY - 29 + bounce, 6, 0, Math.PI * 2);
     ctx.fill();
 
     // Face
     ctx.fillStyle = "#8b6b76";
     ctx.beginPath();
-    ctx.arc(x - 6, headY - 5 + bounce, 2, 0, Math.PI * 2);
+    ctx.arc(x - 7, headY - 6 + bounce, 2.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(x + 6, headY - 5 + bounce, 2, 0, Math.PI * 2);
+    ctx.arc(x + 7, headY - 6 + bounce, 2.5, 0, Math.PI * 2);
     ctx.fill();
     // Smile
     ctx.strokeStyle = "#8b6b76";
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 2;
     ctx.lineCap = "round";
     ctx.beginPath();
-    ctx.arc(x, headY + 2 + bounce, 5, 0, Math.PI);
+    ctx.arc(x, headY + 2 + bounce, 6, 0, Math.PI);
     ctx.stroke();
 
     // Arms (waving when dragging)
@@ -400,13 +424,13 @@ function AnimatedRuler({
       ctx.stroke();
     }
 
-    // Height badge on pole
-    ctx.fillStyle = "#ff6f9e";
-    ctx.fillRect(x - 30, rulerY - 68, 60, 22);
+    // Height badge on pole (low, so it never collides with the avatar head)
+    ctx.fillStyle = "#e9458b";
+    ctx.fillRect(x - 34, rulerY - 42, 68, 26);
     ctx.fillStyle = "white";
-    ctx.font = "600 11px 'DM Mono', monospace";
+    ctx.font = "700 13px 'DM Mono', monospace";
     ctx.textAlign = "center";
-    ctx.fillText(`${height}cm`, x, rulerY - 55);
+    ctx.fillText(`${height}cm`, x, rulerY - 24);
   }
 
   return (
