@@ -12,7 +12,9 @@ test("classification boundaries", () => {
   assert.equal(getClassification(200), "CERTIFIED SKY GIANT");
   assert.equal(getClassification(199), "TOP-SHELF CHALLENGER");
   assert.equal(getClassification(165), "TOP-SHELF CHALLENGER");
-  assert.equal(getClassification(164), "POCKET-SIZED ICON");
+  assert.equal(getClassification(164), "TRAVEL-SIZE SUPERSTAR");
+  assert.equal(getClassification(160), "TRAVEL-SIZE SUPERSTAR"); // Jyoti's real height, 5'3"
+  assert.equal(getClassification(155), "POCKET-SIZED ICON");
   assert.equal(getClassification(145), "POCKET-SIZED ICON");
   assert.equal(getClassification(144), "FUN-SIZED LEGEND");
 });
@@ -21,9 +23,9 @@ test("verdict label boundaries match the certificate boundaries", () => {
   assert.equal(getClassificationLabel(200), "giant mode activated!");
   assert.equal(getClassificationLabel(199), "top-shelf ready!");
   assert.equal(getClassificationLabel(165), "top-shelf ready!");
-  assert.equal(getClassificationLabel(164), "pocket-sized perfection!");
-  assert.equal(getClassificationLabel(145), "pocket-sized perfection!");
-  assert.equal(getClassificationLabel(144), "travel-size legend!");
+  assert.equal(getClassificationLabel(164), "travel-size superstar!");
+  assert.equal(getClassificationLabel(155), "pocket-sized perfection!");
+  assert.equal(getClassificationLabel(144), "fun-sized legend!");
 });
 
 // Regression: HeightComparison used to hard-code >=210 for "giant" while the
@@ -48,7 +50,7 @@ test("certificate and UI verdict never disagree at any height", () => {
 test("classification tolerates junk input instead of throwing", () => {
   assert.equal(typeof getClassification(NaN), "string");
   assert.equal(typeof getClassificationLabel(undefined), "string");
-  assert.equal(getClassificationLabel(-5), "travel-size legend!");
+  assert.equal(getClassificationLabel(-5), "fun-sized legend!");
 });
 
 test("combo multiplier steps every five pops", () => {
