@@ -301,13 +301,23 @@
   width: 100%;
   max-width: 320px;
   margin: 0 auto;
+  /* Flex column blockifies the span tiers (width/height apply) and the
+     `order` below stacks them top -> bottom: top tier, bottom tier, plate.
+     Padding reserves room for the candles + flames above the cake. */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 64px;
 }
 
 .cake-plate {
+  display: block;
+  order: 3;
   position: relative;
   z-index: 0;
   width: 100%;
   height: 24px;
+  margin-top: -6px;
   border-radius: 50%;
   background: radial-gradient(ellipse at 50% 40%, #ffffff, #f1d3df 70%, #d6b0c1 100%);
   box-shadow: 0 14px 30px rgba(0, 0, 0, 0.4);
@@ -319,6 +329,8 @@
 }
 
 .cake-tier-bottom {
+  display: block;
+  order: 2;
   position: relative;
   z-index: 1;
   width: 100%;
@@ -336,11 +348,12 @@
 }
 
 .cake-tier-top {
+  display: block;
+  order: 1;
   position: relative;
   z-index: 2;
   width: 72%;
   height: 72px;
-  left: 14%;
   border-radius: 18px 18px 12px 12px;
   background: linear-gradient(180deg, #ffd4e1 0%, #ffb9ce 100%);
   box-shadow:
@@ -376,7 +389,7 @@
   top: 100%;
   width: 14px;
   height: 16px;
-  background: var(--pink-light);
+  background: #fff2f7;
   border-radius: 50% 50% 6px 6px / 100% 100% 6px 6px;
   box-shadow: inset -1px -1px 0 rgba(224, 110, 150, 0.2);
 }
@@ -397,7 +410,7 @@
   position: absolute;
   z-index: 4;
   left: 50%;
-  bottom: 46px;
+  bottom: 10px;
   transform: translateX(-50%);
   font: italic 16px var(--serif);
   color: #a04b6a;
@@ -406,7 +419,7 @@
 
 .cake-candles {
   position: absolute;
-  top: -44px;
+  top: 16px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -521,7 +534,7 @@
 
 .cake-hint {
   position: absolute;
-  bottom: -26px;
+  bottom: 2px;
   left: 0;
   right: 0;
   color: #c9b7c0;

@@ -20,7 +20,7 @@ const CAKE_DRIPS = [
 function CakeSection({ celebrate }) {
   const [cakeLit, setCakeLit] = useState(true);
   const [micListening, setMicListening] = useState(false);
-  const [micSupported, setMicSupported] = useState(false);
+  const [micSupported, setMicSupported] = useState(null); // null = not tried yet
   const micStreamRef = useRef(null);
   const analyserRef = useRef(null);
   const rafRef = useRef(null);
@@ -100,7 +100,7 @@ function CakeSection({ celebrate }) {
           <button type="button" className="primary-btn dark-btn" onClick={handleToggleCake}>
             {cakeLit ? "BLOW OUT THE CANDLES" : "RELIGHT THE CANDLES"} <Sparkles size={16} />
           </button>
-          {micSupported && (
+          {micSupported !== false && (
             <button
               type="button"
               className="mic-btn"
