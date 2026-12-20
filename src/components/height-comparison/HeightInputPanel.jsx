@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Sparkles, Minus, Plus } from "lucide-react";
 import { playClick, playPop } from "../../utils/sound";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
-import { PRESETS, MIN_HEIGHT, MAX_HEIGHT } from "../../data/comparisonObjects";
+import { INITIAL_OBJECTS, PRESETS, MIN_HEIGHT, MAX_HEIGHT } from "../../data/comparisonObjects";
 
 /**
  * Enhanced height input panel with number input, slider, presets, and live preview.
@@ -44,21 +44,31 @@ function HeightInputPanel({
     }
   }, [heightCm, isReduced, previewScale]);
 
-  // Threshold haptic/sound feedback on slider
+  // Threshold haptic feedback on slider. Seed the crossed set with the
+  // heights already passed on mount so loading the page (or the first
+  // render) never vibrates — Chrome also blocks vibrate before any tap.
+  const seededRef = useRef(false);
   useEffect(() => {
     const sortedHeights = [...new Set([
       MIN_HEIGHT,
       MAX_HEIGHT,
       ...PRESETS.map((p) => p.value),
-      ...Object.values(require("../../data/comparisonObjects").INITIAL_OBJECTS).map((o) => o.heightCm),
+      ...INITIAL_OBJECTS.map((o) => o.heightCm),
     ])].sort((a, b) => a - b);
+
+    if (!seededRef.current) {
+      seededRef.current = true;
+      for (const h of sortedHeights) {
+        if (heightCm >= h) lastCrossedRef.current.add(h);
+      }
+      return;
+    }
 
     for (const h of sortedHeights) {
       const crossed = heightCm >= h;
       const wasCrossed = lastCrossedRef.current.has(h);
       if (crossed && !wasCrossed) {
         lastCrossedRef.current.add(h);
-        // Trigger haptic on mobile
         if (navigator.vibrate && !isReduced) {
           navigator.vibrate(10);
         }
@@ -124,7 +134,7 @@ function HeightInputPanel({
       <div className="panel-header">
         <h4>SET JYOTI'S HEIGHT</h4>
         <div className="preview-avatar" style={{ transform: `scale(${previewScale})` }} aria-hidden="true">
-          <span className="avatar-emoji" />
+          <span className="avatar-letter" aria-hidden="true">J</span>
           <span className="avatar-height">{heightCm}cm</span>
         </div>
       </div>
