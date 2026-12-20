@@ -48,7 +48,7 @@ function ParticleSystem({ active, x, y, color = "#ff6f9e", count = 12, reducedMo
         ctx.globalAlpha = p.life;
         ctx.fillStyle = `hsl(${p.hue}, 85%, 60%)`;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, Math.max(0.1, p.size * p.life), 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.globalAlpha = 1;
