@@ -160,6 +160,19 @@
   color: #55414a;
 }
 
+.typewriter-hint {
+  margin: 18px 0 0;
+  font: 500 10px var(--mono);
+  letter-spacing: 1px;
+  color: #b08a99;
+  text-align: center;
+  animation: hintPulse 2.4s ease-in-out infinite;
+}
+
+.letter-message {
+  cursor: pointer;
+}
+
 .typewriter-cursor {
   display: inline-block;
   width: 8px;
