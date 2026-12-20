@@ -28,7 +28,7 @@ Deploy the `dist/` folder to Vercel, Netlify, or any static host.
 3. **Sky Rise: Balloon Blitz** — pop balloons for 30 seconds, combos multiply the score
 4. **Birthday Ceremony** — blow out the candles
 5. **Play Zone** — "Reach the Top Shelf" charge-and-jump game
-6. **Height Analysis** — ruler, object comparison, unlocked field notes
+6. **Height Investigation** — guess Jyoti's height, watch the ruler reveal the real 160 cm (5'3")
 7. **Plot Twist** — the personal letter
 8. **Final** — confetti and a shareable PNG certificate (Download / Share)
 
@@ -40,7 +40,7 @@ The certificate falls back to those saved bests after a reload.
 - **Letter:** edit `LETTER` in `src/content.js`.
 - **Roasts / heading copy:** the `ROASTS` array in `src/content.js`, and the section text in
   `src/sections/*.jsx`.
-- **Object comparison:** the catalogue (names, heights, field notes, presets) lives in
+- **Height Investigation:** the real height (160 cm / 5'3") and comparison objects live in
   `src/data/comparisonObjects.js`.
 - **Hero photo:** the portrait is a designed placeholder. Replace the `.portrait-placeholder`
   block in `src/sections/Hero.jsx` with an `<img src="/photos/jyoti-1.jpg" ... />` and style it in
