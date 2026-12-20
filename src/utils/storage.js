@@ -18,9 +18,10 @@ export const SCORE_KEYS = {
   jumpScore: "jyoti-jump-highscore",
   jumpStars: "jyoti-jump-highstars",
   muted: "jyoti-sound-muted",
-  heightCm: "jyoti-height-cm",
+  // v2: the old key held the invented 150 cm default (or slider jokes like
+  // 205 cm). The verified height is now fixed at 160 cm, so start it fresh.
+  heightCm: "jyoti-height-cm-v2",
   roastCount: "jyoti-roast-count",
-  unlockedObjects: "jyoti-unlocked-objects",
 };
 
 function readRaw(key) {
