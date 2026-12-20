@@ -101,11 +101,8 @@ export default function LetterSection() {
   const [typingSkipped, setTypingSkipped] = useState(false);
   const openTimerRef = useRef(null);
 
-  const paragraphsToType = [
-    LETTER.greeting,
-    ...LETTER.paragraphs,
-    LETTER.signoff,
-  ];
+  // The greeting heads the message as the <h3>, so typing starts at the body.
+  const paragraphsToType = [...LETTER.paragraphs, LETTER.signoff];
 
   const toggleLetter = useCallback(() => {
     playClick();
@@ -113,16 +110,20 @@ export default function LetterSection() {
       setIsOpen(true);
       setSealPopped(true);
       setTypingSkipped(false);
+      // Seal (0.35s) -> flap (from 0.18s) -> paper (from 0.5s, 0.6s):
+      // the message lands just as the paper finishes sliding out.
       openTimerRef.current = setTimeout(() => {
         setRevealed(true);
-      }, reducedMotion ? 0 : 700);
+      }, reducedMotion ? 0 : 950);
     } else {
       setRevealed(false);
       if (openTimerRef.current) clearTimeout(openTimerRef.current);
+      // Message fades first; envelope reversal (staggered in the animate
+      // transitions below) starts a beat later.
       setTimeout(() => {
         setSealPopped(false);
         setIsOpen(false);
-      }, reducedMotion ? 0 : 400);
+      }, reducedMotion ? 0 : 350);
     }
   }, [isOpen, reducedMotion]);
 
@@ -133,7 +134,7 @@ export default function LetterSection() {
     setTimeout(() => {
       setSealPopped(false);
       setIsOpen(false);
-    }, reducedMotion ? 0 : 400);
+    }, reducedMotion ? 0 : 350);
   }, [reducedMotion]);
 
   useEffect(() => {
@@ -180,8 +181,13 @@ export default function LetterSection() {
             className="letter-paper"
             animate={{
               y: isOpen ? -110 : 0,
-              opacity: isOpen ? 0 : 1,
-              transition: { duration: reducedMotion ? 0 : 0.5 },
+              opacity: isOpen ? [1, 1, 0] : 1,
+              transition: {
+                duration: reducedMotion ? 0 : 0.6,
+                delay: reducedMotion ? 0 : isOpen ? 0.5 : 0.3,
+                ease: [0.22, 1, 0.36, 1],
+                times: isOpen ? [0, 0.7, 1] : undefined,
+              },
             }}
           >
             <Heart size={20} fill="currentColor" />
@@ -194,15 +200,24 @@ export default function LetterSection() {
             animate={{
               rotateX: isOpen ? 180 : 0,
               zIndex: isOpen ? 0 : 3,
-              transition: { duration: reducedMotion ? 0 : 0.6 },
+              transition: {
+                duration: reducedMotion ? 0 : 0.55,
+                delay: reducedMotion ? 0 : isOpen ? 0.18 : 0.1,
+                ease: [0.65, 0, 0.35, 1],
+              },
             }}
           />
           <motion.span
             className="envelope-seal"
             animate={{
-              scale: sealPopped ? 0 : 1,
-              opacity: sealPopped ? 0 : 1,
-              transition: { duration: reducedMotion ? 0 : 0.4 },
+              scale: sealPopped ? [1, 1.35, 0] : 1,
+              opacity: sealPopped ? [1, 1, 0] : 1,
+              transition: {
+                duration: reducedMotion ? 0 : sealPopped ? 0.35 : 0.4,
+                delay: reducedMotion ? 0 : sealPopped ? 0 : 0.55,
+                ease: sealPopped ? "easeOut" : [0.34, 1.56, 0.64, 1],
+                times: sealPopped ? [0, 0.45, 1] : undefined,
+              },
             }}
           >
           </motion.span>
@@ -212,10 +227,22 @@ export default function LetterSection() {
           {revealed && (
             <motion.div
               className="letter-message"
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 30 }}
-              transition={reducedMotion ? { duration: 0 } : { duration: 0.5 }}
+              initial={{ opacity: 0, y: 36, scale: 0.985 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{
+                opacity: 0,
+                y: 24,
+                scale: 0.99,
+                transition: {
+                  duration: reducedMotion ? 0 : 0.4,
+                  ease: [0.55, 0, 1, 0.45],
+                },
+              }}
+              transition={
+                reducedMotion
+                  ? { duration: 0 }
+                  : { duration: 0.55, ease: [0.16, 1, 0.3, 1] }
+              }
               onClick={() => setTypingSkipped(true)}
               title="Tap to reveal the full letter instantly"
             >
@@ -234,7 +261,7 @@ export default function LetterSection() {
                 active={revealed}
                 instant={typingSkipped}
                 speed={reducedMotion ? 1 : 35}
-                pauseBetween={reducedMotion ? 0 : 700}
+                pauseBetween={reducedMotion ? 0 : 420}
               />
             </motion.div>
           )}
