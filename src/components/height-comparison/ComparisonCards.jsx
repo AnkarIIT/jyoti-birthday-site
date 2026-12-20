@@ -1,84 +1,35 @@
-import { useEffect, useRef, useState } from "react";
-import { useReducedMotion } from "../../hooks/useReducedMotion";
-import ComparisonCard from "./ComparisonCard";
 import { INITIAL_OBJECTS } from "../../data/comparisonObjects";
+import ComparisonCard from "./ComparisonCard";
 
 /**
- * List of comparison cards with staggered entrance animations.
+ * List of comparison cards, shortest object first.
+ *
+ * Cards render visible immediately with a short staggered fade/slide-in
+ * (CSS animation, delay capped by index). The previous IntersectionObserver
+ * version left below-the-fold cards at opacity 0 while auto-opened ones
+ * still took up space — a huge invisible gap in the middle of the section.
  */
-function ComparisonCards({
-  heightCm,
-  unlockedNames,
-  onToggleUnlock,
-  onHeightChange,
-  reducedMotion: reducedMotionProp,
-}) {
-  const reducedMotion = useReducedMotion();
-  const isReduced = reducedMotion || reducedMotionProp;
-
-  const [visibleIndices, setVisibleIndices] = useState(new Set());
-  const observerRef = useRef(null);
-  const cardRefs = useRef([]);
-
+function ComparisonCards({ heightCm, unlockedNames, onToggleUnlock, reducedMotion }) {
   const sortedObjects = [...INITIAL_OBJECTS].sort((a, b) => a.heightCm - b.heightCm);
-
-  // Intersection observer for staggered reveal
-  useEffect(() => {
-    if (isReduced) {
-      setVisibleIndices(new Set(sortedObjects.map((_, i) => i)));
-      return;
-    }
-
-    observerRef.current = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            const index = parseInt(entry.target.dataset.index, 10);
-            setVisibleIndices((prev) => new Set([...prev, index]));
-            observerRef.current?.unobserve(entry.target);
-          }
-        }
-      },
-      { rootMargin: "50px", threshold: 0.1 }
-    );
-
-    cardRefs.current.forEach((ref) => {
-      if (ref) observerRef.current.observe(ref);
-    });
-
-    return () => observerRef.current?.disconnect();
-  }, [sortedObjects, isReduced]);
-
-  // Auto-open cards near current height
-  useEffect(() => {
-    // This is handled in individual ComparisonCard components
-  }, [heightCm]);
 
   return (
     <div className="comparison-cards" role="list" aria-label="Height comparisons">
-      {sortedObjects.map((obj, i) => {
-        const isVisible = visibleIndices.has(i) || isReduced;
-        return (
-          <div
-            key={obj.name}
-            ref={(el) => (cardRefs.current[i] = el)}
-            data-index={i}
-            className={`card-wrapper ${isVisible ? "visible" : ""}`}
-            role="listitem"
-            style={{ opacity: isVisible ? 1 : 0, transform: isVisible ? "translateY(0)" : "translateY(20px)" }}
-          >
-            <ComparisonCard
-              obj={obj}
-              heightCm={heightCm}
-              unlockedNames={unlockedNames}
-              onToggleUnlock={onToggleUnlock}
-              onHeightChange={onHeightChange}
-              index={i}
-              reducedMotion={reducedMotionProp}
-            />
-          </div>
-        );
-      })}
+      {sortedObjects.map((obj, i) => (
+        <div
+          key={obj.name}
+          role="listitem"
+          className="card-wrapper"
+          style={{ animationDelay: `${Math.min(i, 5) * 70}ms` }}
+        >
+          <ComparisonCard
+            obj={obj}
+            heightCm={heightCm}
+            unlockedNames={unlockedNames}
+            onToggleUnlock={onToggleUnlock}
+            reducedMotion={reducedMotion}
+          />
+        </div>
+      ))}
     </div>
   );
 }
