@@ -1,84 +1,23 @@
 /**
- * Catalogue data for the Height Analysis section.
+ * Height Investigation data — the one true height and what she out-measures.
  *
- * Kept separate from the component so the objects, their heights and their
- * field notes can be edited without reading any React code. Unlock progress is
- * NOT part of this data — it lives in persisted state keyed by `name`.
+ * 5'3" = 160.02 cm, so Jyoti is officially 160 cm. Everything in the section
+ * (ruler, verdict, certificate) derives from REAL_HEIGHT_CM so the joke and
+ * the "verified height" on the certificate can never drift apart again.
  */
 
-export const PRESETS = [
-  { label: "Pocket Edition (150 cm)", value: 150 },
-  { label: "Heels Mode (162 cm)", value: 162 },
-  { label: "Top Shelf (185 cm)", value: 185 },
-];
+export const REAL_HEIGHT_CM = 160;
+export const REAL_HEIGHT_LABEL = "5′3″";
 
-export const INITIAL_OBJECTS = [
-  {
-    name: "Coffee Mug",
-    heightCm: 9,
-    note: "Still fits inside her morning attitude.",
-    funFact: "Jyoti could stack 16 mugs and still be taller!",
-    comboGroup: "pocket-essentials",
-  },
-  {
-    name: "Smartphone",
-    heightCm: 15,
-    note: "Vertical phone screen energy.",
-    funFact: "That's 10 iPhones stacked end-to-end!",
-    comboGroup: "pocket-essentials",
-  },
-  {
-    name: "Door Handle",
-    heightCm: 100,
-    note: "Natural armrest territory.",
-    funFact: "Standard height worldwide — Jyoti hits it perfectly.",
-    comboGroup: "everyday-reach",
-  },
-  {
-    name: "Mini Fridge",
-    heightCm: 150,
-    note: "Suspiciously close to official height.",
-    funFact: "She IS the fridge. The snacks are inside her.",
-    comboGroup: "kitchen-royalty",
-  },
-  {
-    name: "Top Kitchen Shelf",
-    heightCm: 210,
-    note: "Requires a stool or dramatic sigh.",
-    funFact: "Olympic high jump record is 245cm — she's 85% there!",
-    comboGroup: "kitchen-royalty",
-  },
+export const COMPARISON_OBJECTS = [
+  { name: "Coffee Mug", heightCm: 9, note: "She could stack ~18 mugs and still be taller." },
+  { name: "Smartphone", heightCm: 15, note: "That's about 10 phones stacked end-to-end." },
+  { name: "Door Handle", heightCm: 100, note: "60 cm below her — natural armrest territory." },
+  { name: "Mini Fridge", heightCm: 150, note: "10 cm shorter than Jyoti. She IS the fridge's boss." },
+  { name: "Top Kitchen Shelf", heightCm: 210, note: "50 cm out of reach. Stool or dramatic sigh required." },
   {
     name: "Basketball Hoop",
     heightCm: 305,
-    note: "Needs a trampoline and 3 wishes.",
-    funFact: "Muggsy Bogues (160cm) played NBA. Height is a mindset.",
-    comboGroup: "big-dreams",
+    note: "Muggsy Bogues was 5′3″ (160 cm) too and played in the NBA. Height is a mindset.",
   },
 ];
-
-/** The one field note you start with. */
-export const DEFAULT_UNLOCKED = ["Mini Fridge"];
-
-/** Secret combo unlocks — when ALL objects in a group are unlocked. */
-export const COMBO_UNLOCKS = {
-  "pocket-essentials": {
-    name: "Pocket Essentials",
-    note: "Coffee + Phone = the ultimate pocket-sized survival kit. She's ready for anything.",
-  },
-  "kitchen-royalty": {
-    name: "Kitchen Royalty",
-    note: "Fridge + Top Shelf = she owns the kitchen vertically. Bow down.",
-  },
-  "everyday-reach": {
-    name: "Everyday Reach",
-    note: "Door handles are no match. She navigates the world at arm's length.",
-  },
-  "big-dreams": {
-    name: "Big Dreams Club",
-    note: "Basketball hoop unlocked. The only limit is the ceiling (and it's 305cm).",
-  },
-};
-
-export const MIN_HEIGHT = 90;
-export const MAX_HEIGHT = 350;
