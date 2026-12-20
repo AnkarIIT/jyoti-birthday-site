@@ -61,6 +61,7 @@
   height: 165px;
   background: #fffaf7;
   color: #8d5268;
+  will-change: transform, opacity;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -95,6 +96,8 @@
   clip-path: polygon(0 0, 100% 0, 50% 60%);
   transform-origin: top;
   z-index: 3;
+  will-change: transform;
+  backface-visibility: hidden;
 }
 
 .envelope-seal {
@@ -106,6 +109,7 @@
   height: 32px;
   border-radius: 50%;
   background: #ffdf9a;
+  will-change: transform, opacity;
   color: #9c536d;
   display: grid;
   place-items: center;
