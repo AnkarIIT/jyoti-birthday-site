@@ -80,8 +80,8 @@ export default function App() {
     stars: loadNumber(SCORE_KEYS.jumpStars),
   }));
   // The certificate prints this as "Verified Height", so it must survive a
-  // reload like every other stat.
-  const [jyotiHeightCm, setJyotiHeightCm] = usePersistentState(SCORE_KEYS.heightCm, 150);
+  // reload like every other stat. Default is Jyoti's real height: 160 cm (5'3").
+  const [jyotiHeightCm, setJyotiHeightCm] = usePersistentState(SCORE_KEYS.heightCm, 160);
   const [muted, setMuted] = useState(() => isSoundMuted());
 
   const confettiTimerRef = useRef(null);
@@ -209,10 +209,10 @@ export default function App() {
         </section>
 
         <section className="height-comparison section-pad" id="height-comp">
-          <div className="section-kicker">05 / HEIGHT ANALYSIS</div>
+          <div className="section-kicker">05 / HEIGHT INVESTIGATION</div>
           <div className="section-heading-row">
-            <h2>HEIGHT COMPARISON</h2>
-            <p>See how Jyoti measures up</p>
+            <h2>HEIGHT CHECK!</h2>
+            <p>Guess first. Judgement later.</p>
           </div>
           <HeightComparison heightCm={jyotiHeightCm} onHeightChange={setJyotiHeightCm} />
         </section>
