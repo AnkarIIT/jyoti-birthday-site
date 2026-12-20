@@ -2,7 +2,7 @@ import { useCallback, useEffect, lazy, Suspense, useRef, useState } from "react"
 import { motion, useScroll, useTransform } from "framer-motion";
 import { Volume2, VolumeX, Share2 } from "lucide-react";
 import Confetti from "./components/Confetti";
-import HeightComparison from "./components/HeightComparison";
+import HeightComparison from "./components/height-comparison/HeightComparison";
 import Hero from "./sections/Hero";
 import CaseFile from "./sections/CaseFile";
 import CakeSection from "./sections/CakeSection";
