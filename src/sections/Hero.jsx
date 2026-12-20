@@ -2,6 +2,7 @@ import { memo, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowDown, ArrowUpRight, PartyPopper } from "lucide-react";
 import { playChime } from "../utils/sound";
+import portraitSrc from "../assets/images/picture.webp";
 
 /**
  * Section 00 — the opening greeting.
@@ -82,7 +83,7 @@ function Hero({ celebrate }) {
           <div className="art-sticker sticker-top">100% DRAMA</div>
           <div className="portrait-frame">
             <img
-              src="/Picture.jpg"
+              src={portraitSrc}
               alt="Jyoti"
               className="portrait-photo"
             />
